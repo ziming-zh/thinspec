@@ -60,7 +60,7 @@ body {
   margin: 0; background: var(--page); color: var(--text);
   font: 14px/1.45 -apple-system, BlinkMacSystemFont, "Segoe UI", Helvetica, Arial, sans-serif;
 }
-main { max-width: 1180px; margin: 0 auto; padding: 20px 16px 48px; }
+main { margin: 0 auto; padding: 20px 24px 48px; }
 h1 { font-size: 18px; margin: 0; letter-spacing: -0.01em; }
 h2 { font-size: 13px; margin: 0 0 10px; text-transform: uppercase; letter-spacing: 0.06em; color: var(--text-2); font-weight: 600; }
 h3 { font-size: 15px; margin: 0; }
@@ -76,11 +76,19 @@ header .sub { color: var(--text-2); font-size: 13px; }
 .linkish { background: none; border: 0; padding: 0; font: inherit; color: inherit; cursor: pointer; text-decoration: underline; text-decoration-color: var(--line); text-underline-offset: 2px; }
 .linkish:hover { text-decoration-color: var(--text); }
 
-.split { display: grid; grid-template-columns: minmax(0, 1fr) 360px; gap: 14px; align-items: start; margin-bottom: 14px; }
-@media (max-width: 980px) { .split { grid-template-columns: minmax(0, 1fr); } }
+.split { display: grid; grid-template-columns: minmax(0, 1fr); gap: 14px; align-items: start; margin-bottom: 14px; }
 .graph-panel { padding: 14px; }
-.graph-scroll { overflow-x: auto; padding-bottom: 4px; }
-.graph { position: relative; margin: 0 auto; }
+.graph-scroll { overflow: auto; max-height: 75vh; padding-bottom: 4px; cursor: grab; overscroll-behavior: contain; }
+.graph-scroll.dragging { cursor: grabbing; user-select: none; }
+.graph-zoom { position: relative; margin: 0 auto; }
+.graph { position: relative; transform-origin: 0 0; }
+.graph-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-bottom: 10px; }
+.graph-head h2 { margin: 0; }
+.zoombar { display: inline-flex; align-items: center; border: 1px solid var(--border); border-radius: 7px; overflow: hidden; background: var(--surface); }
+.zoombar button { background: none; border: 0; border-left: 1px solid var(--hairline); color: var(--text); font: inherit; font-size: 13px; min-width: 30px; height: 26px; padding: 0 8px; cursor: pointer; font-variant-numeric: tabular-nums; }
+.zoombar button:first-child { border-left: 0; }
+.zoombar button:hover { background: var(--surface-2); }
+.zoombar button:disabled { color: var(--text-3); cursor: default; background: none; }
 .graph > svg { position: absolute; inset: 0; pointer-events: none; }
 .graph > svg path { fill: none; stroke: var(--line); stroke-width: 1.5; }
 .card {
@@ -123,7 +131,7 @@ header .sub { color: var(--text-2); font-size: 13px; }
 .legend .marker { width: 16px; height: 16px; cursor: default; }
 .legend .marker svg { width: 11px; height: 11px; }
 
-.detail { padding: 14px; position: sticky; top: 12px; max-height: calc(100vh - 24px); overflow: auto; }
+.detail { padding: 14px; }
 .detail .head { display: flex; align-items: flex-start; justify-content: space-between; gap: 8px; margin-bottom: 6px; }
 .detail .kicker { font-size: 12px; color: var(--text-2); margin-bottom: 2px; }
 .detail p { margin: 6px 0; }
@@ -178,6 +186,10 @@ button:focus-visible, tr:focus-visible, summary:focus-visible { outline: 2px sol
 const LIVE = __LIVE__;
 let DATA = JSON.parse(document.getElementById("data").textContent);
 let selected = null; // {type: "node"|"task", id}
+// Zoom of the design graph. Kept across re-renders and, where the browser allows, across visits.
+const ZMIN = 0.2, ZMAX = 2, ZKEY = "thinspec.zoom";
+let zoom = 1;
+try { const z = parseFloat(localStorage.getItem(ZKEY)); if (z >= ZMIN && z <= ZMAX) zoom = z; } catch (err) { /* no storage here */ }
 
 const ICONS = {
   check: "M5 12.5l4.5 4.5L19 7",
@@ -276,6 +288,41 @@ function chip(level) {
 }
 function select(type, id) { selected = { type, id }; render(); }
 
+// ---- zoom and pan of the design graph ----------------------------------
+
+// The frame is sized to the scaled graph, so the scroll area always matches what is drawn.
+function sizeFrame(frame) {
+  const w = +frame.dataset.w, ht = +frame.dataset.h, box = frame.firstChild;
+  frame.style.width = w * zoom + "px";
+  frame.style.height = ht * zoom + "px";
+  box.style.transform = zoom === 1 ? "" : "scale(" + zoom + ")";
+}
+function setZoom(next, ax, ay) {
+  next = Math.min(ZMAX, Math.max(ZMIN, Math.round(next * 100) / 100));
+  const s = document.querySelector(".graph-scroll"), frame = document.querySelector(".graph-zoom");
+  if (!s || !frame) { zoom = next; return; }
+  if (ax === undefined) { ax = s.clientWidth / 2; ay = s.clientHeight / 2; }
+  // Keep the point under the cursor (or the middle of the view) where it is.
+  const off = frame.offsetLeft, px = (s.scrollLeft + ax - off) / zoom, py = (s.scrollTop + ay) / zoom;
+  zoom = next;
+  sizeFrame(frame);
+  s.scrollLeft = px * zoom + frame.offsetLeft - ax;
+  s.scrollTop = py * zoom - ay;
+  const pct = document.querySelector('.zoombar [data-z="pct"]');
+  if (pct) pct.textContent = Math.round(zoom * 100) + "%";
+  const zin = document.querySelector('.zoombar [data-z="in"]'), zout = document.querySelector('.zoombar [data-z="out"]');
+  if (zin) zin.disabled = zoom >= ZMAX;
+  if (zout) zout.disabled = zoom <= ZMIN;
+  try { localStorage.setItem(ZKEY, String(zoom)); } catch (err) { /* no storage here */ }
+}
+function fitZoom() {
+  const s = document.querySelector(".graph-scroll"), frame = document.querySelector(".graph-zoom");
+  if (!s || !frame) return;
+  const maxH = parseFloat(getComputedStyle(s).maxHeight) || s.clientHeight;
+  setZoom(Math.min(1, (s.clientWidth - 2) / +frame.dataset.w, (maxH - 8) / +frame.dataset.h));
+  s.scrollLeft = 0; s.scrollTop = 0;
+}
+
 // ---- sections ----------------------------------------------------------
 
 function callout() {
@@ -315,6 +362,8 @@ function graph() {
   const svg = document.createElementNS(ns, "svg");
   svg.setAttribute("width", width); svg.setAttribute("height", height);
   const box = h("div", { class: "graph", style: "width:" + width + "px;height:" + height + "px" }, svg);
+  const frame = h("div", { class: "graph-zoom", "data-w": width, "data-h": height }, box);
+  sizeFrame(frame);
   for (const n of DATA.nodes) {
     const p = pos[n.id]; if (!p) continue;
     const x = p.x * (W + GX), y = p.d * (H + GY);
@@ -337,8 +386,15 @@ function graph() {
         shown.map((t) => marker(t, true)))));
   }
   const legendItem = (status) => h("span", {}, h("span", { class: "marker st-" + status }, icon(STATUS[status][0])), STATUS[status][1]);
-  return h("section", { class: "panel graph-panel" }, h("h2", {}, "Design graph"),
-    DATA.nodes.length ? h("div", { class: "graph-scroll" }, box) : h("p", { class: "empty" }, "No nodes yet. Add a core node to the abstraction folder."),
+  const zbtn = (label, tipText, fn, extra) => h("button", Object.assign({ type: "button", "data-tip": tipText, "aria-label": tipText, onclick: fn }, extra || {}), label);
+  const bar = DATA.nodes.length ? h("div", { class: "zoombar", role: "group", "aria-label": "Zoom" },
+    zbtn("−", "Zoom out", () => setZoom(zoom / 1.25), { "data-z": "out" }),
+    zbtn(Math.round(zoom * 100) + "%", "Back to 100%", () => setZoom(1), { "data-z": "pct" }),
+    zbtn("+", "Zoom in", () => setZoom(zoom * 1.25), { "data-z": "in" }),
+    zbtn("Fit", "Fit the whole tree", fitZoom)) : null;
+  return h("section", { class: "panel graph-panel" },
+    h("div", { class: "graph-head" }, h("h2", {}, "Design graph"), bar),
+    DATA.nodes.length ? h("div", { class: "graph-scroll" }, frame) : h("p", { class: "empty" }, "No nodes yet. Add a core node to the abstraction folder."),
     h("div", { class: "legend" }, h("span", {}, "Tasks under each design:"), ["planned", "active", "blocked", "done", "banned", "stepped_back", "abandoned"].map(legendItem)));
 }
 
@@ -405,7 +461,7 @@ function render() {
     const flagged = DATA.nodes.find((n) => n.health.level === "step_back") || DATA.nodes.find((n) => n.health.level === "watch");
     selected = waiting ? { type: "task", id: waiting.id } : flagged ? { type: "node", id: flagged.id } : DATA.nodes.length ? { type: "node", id: DATA.nodes[0].id } : null;
   }
-  const scroller = document.querySelector(".graph-scroll"), left = scroller ? scroller.scrollLeft : 0;
+  const scroller = document.querySelector(".graph-scroll"), left = scroller ? scroller.scrollLeft : 0, top = scroller ? scroller.scrollTop : 0;
   const detail = !selected ? h("aside", { class: "panel detail" }, h("p", { class: "empty" }, "Select a design or a task."))
     : selected.type === "node" ? nodeDetail(nodeById(selected.id)) : taskDetail(taskById(selected.id));
   const app = document.getElementById("app");
@@ -420,13 +476,54 @@ function render() {
       h("ul", { class: "plain" }, DATA.problems.map((p) => h("li", {}, p)))) : null,
     h("div", { class: "split" }, graph(), detail)];
   app.replaceChildren(...parts.filter(Boolean));
-  const s2 = document.querySelector(".graph-scroll"); if (s2) s2.scrollLeft = left;
+  const s2 = document.querySelector(".graph-scroll"); if (s2) { s2.scrollLeft = left; s2.scrollTop = top; }
+  setZoom(zoom);
 }
 
 // Keyboard: Enter or Space activates cards and rows.
 document.addEventListener("keydown", (e) => {
   if ((e.key === "Enter" || e.key === " ") && e.target.dataset && e.target.dataset.key) { e.preventDefault(); e.target.click(); }
 });
+// Zoom: Ctrl/⌘ + wheel, and a trackpad pinch (Chrome sends it as Ctrl + wheel, Safari as gestures).
+document.addEventListener("wheel", (e) => {
+  const s = e.target.closest && e.target.closest(".graph-scroll");
+  if (!s || !(e.ctrlKey || e.metaKey)) return;
+  e.preventDefault();
+  const r = s.getBoundingClientRect(), d = Math.max(-60, Math.min(60, e.deltaY));
+  setZoom(zoom * Math.exp(-d * 0.006), e.clientX - r.left, e.clientY - r.top);
+}, { passive: false });
+let gestureBase = 1;
+document.addEventListener("gesturestart", (e) => { if (e.target.closest && e.target.closest(".graph-scroll")) { e.preventDefault(); gestureBase = zoom; } });
+document.addEventListener("gesturechange", (e) => {
+  const s = e.target.closest && e.target.closest(".graph-scroll");
+  if (!s) return;
+  e.preventDefault();
+  const r = s.getBoundingClientRect();
+  setZoom(gestureBase * e.scale, e.clientX - r.left, e.clientY - r.top);
+});
+// Pan: drag the graph with the mouse. A drag that moves is not also a click on a card.
+let drag = null, swallowClick = false;
+document.addEventListener("pointerdown", (e) => {
+  const s = e.target.closest && e.target.closest(".graph-scroll");
+  if (!s || e.button !== 0 || e.pointerType !== "mouse") return;
+  const r = s.getBoundingClientRect();
+  if (e.clientX - r.left >= s.clientWidth || e.clientY - r.top >= s.clientHeight) return; // on a scrollbar
+  drag = { s, x: e.clientX, y: e.clientY, left: s.scrollLeft, top: s.scrollTop, moved: false };
+});
+window.addEventListener("pointermove", (e) => {
+  if (!drag) return;
+  const dx = e.clientX - drag.x, dy = e.clientY - drag.y;
+  if (!drag.moved && Math.abs(dx) + Math.abs(dy) < 5) return;
+  if (!drag.moved) { drag.moved = true; drag.s.classList.add("dragging"); tip.style.display = "none"; }
+  drag.s.scrollLeft = drag.left - dx;
+  drag.s.scrollTop = drag.top - dy;
+});
+window.addEventListener("pointerup", () => {
+  if (!drag) return;
+  if (drag.moved) { swallowClick = true; drag.s.classList.remove("dragging"); setTimeout(() => { swallowClick = false; }, 0); }
+  drag = null;
+});
+document.addEventListener("click", (e) => { if (swallowClick) { e.stopPropagation(); e.preventDefault(); swallowClick = false; } }, true);
 // One shared tooltip for meters and task markers.
 const tip = document.getElementById("tip");
 function showTip(el) {
