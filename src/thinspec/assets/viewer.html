@@ -7,15 +7,6 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:opsz,wght@14..32,400..700&family=JetBrains+Mono:wght@400;500&display=swap">
-<script>
-  // Pick the theme before the page paints: the person's choice, else the system's.
-  (function () {
-    let t = null;
-    try { t = localStorage.getItem("thinspec.theme"); } catch (err) { /* no storage here */ }
-    if (t !== "light" && t !== "dark") t = matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light";
-    document.documentElement.dataset.theme = t;
-  })();
-</script>
 <style>
 /*
   The spec as a drawing, not a dashboard. No boxes: the tree is drawn straight on the page,
@@ -24,55 +15,36 @@
   nodes with children, filled dots for leaves. Inter for text, JetBrains Mono for figures.
 */
 :root {
-  --bg: #ffffff;
-  --fg: #18181b;
-  --fg-2: #3f3f46;
-  --muted: #71717a;
-  --faint: #a1a1aa;
-  --hair: #ececef;
-  --link: #d4d4d8;
-  --link-hot: #a1a1aa;
-  --wash: #f4f4f5;
-  --accent: #2563eb;
-  --accent-wash: rgba(37, 99, 235, 0.08);
-  --good: #16a34a;
-  --warn: #d97706;
-  --bad: #dc2626;
-  --serious: #ea580c;
-  --info: #2563eb;
-  --idle: #a1a1aa;
-  --pop-bg: rgba(255, 255, 255, 0.92);
-  --pop-shadow: 0 0 0 1px rgba(24, 24, 27, 0.06), 0 8px 24px -6px rgba(24, 24, 27, 0.16), 0 2px 6px -2px rgba(24, 24, 27, 0.08);
+  --bg: #07111a;
+  --fg: #dce8ee;
+  --fg-2: #b3c5cf;
+  --muted: #8399a7;
+  --faint: #5b7181;
+  --hair: rgba(151, 193, 210, 0.12);
+  --link: #2a4152;
+  --wash: rgba(132, 195, 207, 0.08);
+  --accent: #7cc4ff;
+  --accent-wash: rgba(124, 196, 255, 0.14);
+  --good: #5fd39a;
+  --warn: #f2c14e;
+  --bad: #ff7a70;
+  --serious: #ff9e57;
+  --info: #6aa8ff;
+  --idle: #5b7181;
+  --pop-bg: rgba(14, 28, 39, 0.94);
+  --pop-shadow: 0 0 0 1px rgba(151, 193, 210, 0.14), 0 18px 50px -10px rgba(0, 5, 12, 0.7);
   --sans: "Inter", -apple-system, BlinkMacSystemFont, "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", "Segoe UI", sans-serif;
   --mono: "JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
-  color-scheme: light;
-}
-:root[data-theme="dark"] {
-  --bg: #0c0c0e;
-  --fg: #ededef;
-  --fg-2: #c8c8cd;
-  --muted: #8e8e96;
-  --faint: #5f5f67;
-  --hair: #1f1f23;
-  --link: #34343b;
-  --link-hot: #7a7a84;
-  --wash: #17171a;
-  --accent: #60a5fa;
-  --accent-wash: rgba(96, 165, 250, 0.1);
-  --good: #4ade80;
-  --warn: #fbbf24;
-  --bad: #f87171;
-  --serious: #fb923c;
-  --info: #60a5fa;
-  --idle: #5f5f67;
-  --pop-bg: rgba(24, 24, 27, 0.92);
-  --pop-shadow: 0 0 0 1px rgba(255, 255, 255, 0.08), 0 12px 32px -8px rgba(0, 0, 0, 0.6);
   color-scheme: dark;
 }
 * { box-sizing: border-box; }
-html, body { background: var(--bg); }
+html { background: var(--bg); }
+body { background: transparent; }
+#sea { position: fixed; inset: 0; width: 100vw; height: 100vh; z-index: 0; pointer-events: none; opacity: 1; transition: opacity 600ms ease; }
+#sea.off { opacity: 0; }
+#app { position: relative; z-index: 1; }
 body { margin: 0; color: var(--fg); font: 400 14px/1.55 var(--sans); letter-spacing: -0.006em; -webkit-font-smoothing: antialiased;
-  transition: background-color 240ms ease, color 240ms ease; }
+}
 ::selection { background: var(--accent-wash); }
 button { font: inherit; color: inherit; }
 :focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; border-radius: 4px; }
@@ -114,23 +86,23 @@ code { font-family: var(--mono); font-size: 0.86em; background: var(--wash); bor
 .graph { position: relative; transform-origin: 0 0; }
 .graph > svg { display: block; overflow: visible; }
 
-.tree .lk { fill: none; stroke: var(--link); stroke-width: 1.25; transition: stroke 180ms ease, opacity 180ms ease; }
+.tree .lk { fill: none; stroke-width: 1.5; stroke-linecap: round; transition: opacity 180ms ease; }
 .tree .nd { cursor: pointer; transition: opacity 180ms ease; }
 .tree .nd:focus { outline: none; }
 .tree .nd:focus-visible .hit { stroke: var(--accent); stroke-width: 1.5; }
 .tree .hit { fill: transparent; stroke: none; }
-.tree .t1 { font: 500 13.5px var(--sans); fill: var(--fg); letter-spacing: -0.01em; }
-.tree .ver { font: 400 11px var(--mono); fill: var(--faint); letter-spacing: 0; }
-.tree .t2 { font: 500 11.5px var(--sans); }
-.tree .halo { paint-order: stroke; stroke: var(--bg); stroke-width: 5px; stroke-linejoin: round; }
-.tree .dot { stroke-width: 1.75; transition: r 160ms ease; }
-.tree .more { font: 500 10.5px var(--mono); fill: var(--muted); }
-.tree.hovering .nd:not(.hot) { opacity: 0.28; }
-.tree.hovering .lk:not(.hot) { opacity: 0.35; }
-.tree .lk.hot { stroke: var(--link-hot); }
+.tree .t1 { font: 500 15.5px var(--sans); fill: var(--fg); letter-spacing: -0.01em; }
+.tree .ver { font: 400 12px var(--mono); fill: var(--faint); letter-spacing: 0; }
+.tree .t2 { font: 500 13px var(--sans); }
+.tree .halo { paint-order: stroke; stroke: var(--bg); stroke-width: 6px; stroke-linejoin: round; stroke-opacity: 0.85; }
+.tree .dot { stroke-width: 2; transition: r 160ms ease; }
+.tree .more { font: 500 11.5px var(--mono); fill: var(--muted); }
+.tree.hovering .nd:not(.hot) { opacity: 0.3; }
+.tree.hovering .lk:not(.hot) { opacity: 0.2; }
+.tree .lk.hot { stroke-width: 2; }
 .tree .nd:hover .dot { r: 5.5px; }
-.tree .nd.sel .t1 { fill: var(--accent); }
-.tree .nd.sel .ring { stroke: var(--accent); }
+.tree .nd.sel .t1 { fill: #ffffff; }
+.tree .nd.sel .ring { stroke: rgba(220, 232, 238, 0.7); }
 .tree .ring { fill: none; stroke: transparent; stroke-width: 1.5; }
 
 .zoom { position: absolute; right: 0; bottom: 8px; z-index: 2; display: flex; align-items: center; gap: 2px; padding: 3px;
@@ -218,7 +190,7 @@ details.old .body p { margin: 4px 0; }
 .meters .name { color: var(--muted); }
 .meter { display: flex; align-items: center; gap: 10px; }
 .meter .track { flex: 1; min-width: 40px; height: 4px; border-radius: 4px; background: var(--wash); overflow: hidden; }
-.meter .fill { height: 100%; border-radius: 4px; background: var(--fg); min-width: 2px; }
+.meter .fill { height: 100%; border-radius: 4px; background: var(--info); min-width: 2px; }
 .meter.near .fill { background: var(--warn); } .meter.full .fill { background: var(--bad); }
 .meter .fig { font: 400 12px var(--mono); min-width: 40px; text-align: right; white-space: nowrap; color: var(--fg-2); }
 .dash { color: var(--faint); }
@@ -232,6 +204,7 @@ details.old .body p { margin: 4px 0; }
 </style>
 </head>
 <body>
+<canvas id="sea" aria-hidden="true"></canvas>
 <div id="app"></div>
 <div class="pop" id="pop" role="tooltip" aria-hidden="true"></div>
 <div class="tip" id="tip" role="tooltip"></div>
@@ -244,14 +217,15 @@ let DATA = JSON.parse(document.getElementById("data").textContent);
 let selected = null;            // {type: "node"|"task", id}
 const folded = new Set();       // ids of nodes whose children are hidden
 const REDUCED = matchMedia("(prefers-reduced-motion: reduce)").matches;
-const ZMIN = 0.2, ZMAX = 2, ZKEY = "thinspec.zoom", TKEY = "thinspec.theme";
+const ZMIN = 0.2, ZMAX = 2, ZKEY = "thinspec.zoom";
 let zoom = 1, fitFirst = true;
 try { const z = parseFloat(localStorage.getItem(ZKEY)); if (z >= ZMIN && z <= ZMAX) { zoom = z; fitFirst = false; } } catch (err) { /* no storage here */ }
 
 const ICONS = {
   minus: "M6 12h12", plus: "M12 5v14M5 12h14", fit: "M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5",
   sun: "M12 8.5a3.5 3.5 0 1 0 0 7a3.5 3.5 0 1 0 0-7zM12 3v2M12 19v2M3 12h2M19 12h2M5.6 5.6l1.4 1.4M17 17l1.4 1.4M5.6 18.4L7 17M17 7l1.4-1.4",
-  moon: "M20 14.5A8 8 0 0 1 9.5 4a8 8 0 1 0 10.5 10.5z"
+  moon: "M20 14.5A8 8 0 0 1 9.5 4a8 8 0 1 0 10.5 10.5z",
+  fish: "M2.5 12c3-4.5 8.5-5.5 13-2.5L21 6.5v11l-5.5-3c-4.5 3-10 2-13-2.5zM7.5 11v.2M12 9.5c.7 1.6.7 3.4 0 5"
 };
 const STATUS = { planned: "Planned", active: "Active", blocked: "Needs your decision", done: "Done", banned: "Banned", stepped_back: "Stepped back", abandoned: "Abandoned" };
 const HEALTH = { ok: "On budget", watch: "Watch", step_back: "Step back", idle: "No work yet" };
@@ -259,6 +233,17 @@ const HCOLOR = { ok: "--good", watch: "--warn", step_back: "--bad", idle: "--idl
 const TCOLOR = { done: "--good", active: "--info", blocked: "--warn", banned: "--bad", stepped_back: "--serious", planned: "--idle", abandoned: "--idle" };
 const UNIT = { trials: "trials", patches: "patches", minutes: "min" };
 const NS = "http://www.w3.org/2000/svg";
+// One colour per top-level branch, from pale sky to deep blue; links fade from parent to child.
+const BRANCH = ["#9fd0ff", "#6fb4ff", "#4c97ff", "#3a7bff", "#3163f2", "#2c4fd8", "#2a3fbf"];
+const ROOT_INK = "#9aa9b3";
+function branchColor(id) {
+  let n = nodeById(id), top = null;
+  while (n && n.parent && nodeById(n.parent)) { top = n; n = nodeById(n.parent); }
+  if (!top) return ROOT_INK;
+  const sibs = kidsOf(n.id);
+  const i = Math.max(0, sibs.findIndex((k) => k.id === top.id));
+  return BRANCH[Math.round(i * (BRANCH.length - 1) / Math.max(1, sibs.length - 1))];
+}
 
 function h(tag, attrs, ...kids) {
   const el = document.createElement(tag);
@@ -329,26 +314,39 @@ function select(type, id) { selected = { type, id }; renderDetail(); paintSelect
 // ---- tree layout --------------------------------------------------------
 // Horizontal tidy tree: leaves take one row each in depth-first order, a parent sits midway
 // across its children. A node with open children carries its label on its left, a leaf on its right.
-const ROW = 58, PAD = 28, SPAN = 92, LABEL_MAX = 236;
+const ROW = 66, PAD = 28, SPAN = 420, LABEL_MAX = 300;
+// An open node's label sits left of its dot, in a channel the incoming link runs through.
+const chanOf = (r) => (r.open ? r.label.w + 24 : 0);
+const rightOf = (r) => (r.open ? 12 : 14 + r.label.w + 14 + (r.kids ? 26 : 0));
 const measure = (() => {
   const c = document.createElement("canvas").getContext("2d");
   return (text, font) => { c.font = font; return c.measureText(text).width; };
 })();
-const F1 = "500 13.5px Inter, -apple-system, 'PingFang SC', sans-serif", FV = "400 11px 'JetBrains Mono', monospace", F2 = "500 11.5px Inter, -apple-system, 'PingFang SC', sans-serif";
+const F1 = "500 15.5px Inter, -apple-system, 'PingFang SC', sans-serif", FV = "400 12px 'JetBrains Mono', monospace", F2 = "500 13px Inter, -apple-system, 'PingFang SC', sans-serif";
 function fitText(text, font, max) {
   if (measure(text, font) <= max) return text;
   let lo = 0, hi = text.length;
   while (lo < hi) { const mid = (lo + hi + 1) >> 1; if (measure(text.slice(0, mid) + "…", font) <= max) lo = mid; else hi = mid - 1; }
   return text.slice(0, lo) + "…";
 }
+// Text grows toward the root: the deepest column keeps the base size, each level up is ~28% larger.
+function depthOf(id) { let d = 0, n = nodeById(id); while (n && n.parent && nodeById(n.parent)) { d++; n = nodeById(n.parent); } return d; }
+function scaleOf(id) {
+  const deepest = Math.max(0, ...DATA.nodes.map((m) => depthOf(m.id)));
+  return 1 + 0.28 * (deepest - depthOf(id));
+}
 function labelOf(n) {
-  const ver = "v" + n.version, vw = measure(ver, FV);
-  const title = fitText(n.title, F1, LABEL_MAX - vw - 8);
+  const k = scaleOf(n.id);
+  const f1 = "500 " + 15.5 * k + "px Inter, -apple-system, 'PingFang SC', sans-serif";
+  const fv = "400 " + 12 * k + "px 'JetBrains Mono', monospace";
+  const f2 = "500 " + 13 * k + "px Inter, -apple-system, 'PingFang SC', sans-serif";
+  const ver = "v" + n.version, vw = measure(ver, fv);
+  const title = fitText(n.title, f1, LABEL_MAX * k - vw - 8);
   const ts = tasksUnder(n.id).slice(-6);
   const status = HEALTH[hlevel(n)];
-  const sw = measure(status, F2);
-  const w1 = measure(title, F1) + 7 + vw, w2 = sw + (ts.length ? 8 + ts.length * 10 : 0);
-  return { title, ver, vw, status, sw, ts, w: Math.max(w1, w2) };
+  const sw = measure(status, f2);
+  const w1 = measure(title, f1) + 7 * k + vw, w2 = sw + (ts.length ? (8 + ts.length * 11) * k : 0);
+  return { title, ver, vw, status, sw, ts, k, w: Math.max(w1, w2) };
 }
 function layout() {
   const ids = new Set(DATA.nodes.map((n) => n.id));
@@ -368,46 +366,49 @@ function layout() {
       } else { rec.y = row++ * ROW; }
     }
   })(roots, 0, null);
-  // Columns: room for the left labels of this depth, and for the right labels of leaves one depth up.
+  // Columns are evenly spaced: one gap for every level, wide enough for the widest pair of labels
+  // that face each other across it (a leaf's on the right of one column, an open node's on the left of the next).
   const maxD = Math.max(0, ...[...out.values()].map((r) => r.depth));
-  const left = Array(maxD + 1).fill(0), right = Array(maxD + 1).fill(0);
-  const rightW = (r) => r.label.w + 16 + (r.kids ? 26 : 0);
-  for (const r of out.values()) { if (r.open) left[r.depth] = Math.max(left[r.depth], r.label.w + 16); else right[r.depth] = Math.max(right[r.depth], rightW(r)); }
+  const chan = Array(maxD + 1).fill(0), right = Array(maxD + 1).fill(0);
+  for (const r of out.values()) { chan[r.depth] = Math.max(chan[r.depth], chanOf(r)); right[r.depth] = Math.max(right[r.depth], rightOf(r)); }
+  let gap = SPAN;
+  for (let d = 1; d <= maxD; d++) gap = Math.max(gap, right[d - 1] + chan[d] + 40);
   const col = [];
-  for (let d = 0; d <= maxD; d++) col[d] = d === 0 ? PAD + left[0] : col[d - 1] + Math.max(SPAN + left[d], right[d - 1] + 28 + left[d]);
+  for (let d = 0; d <= maxD; d++) col[d] = PAD + chan[0] + d * gap;
   let w = 0;
-  for (const r of out.values()) { r.x = col[r.depth]; r.y += PAD + 20; w = Math.max(w, r.x + (r.open ? 12 : rightW(r))); }
+  for (const r of out.values()) { r.x = col[r.depth]; r.y += PAD + 20; r.chan = chan[r.depth]; w = Math.max(w, r.x + rightOf(r) + 12); }
   return { nodes: out, w: w + PAD, h: Math.max(1, row) * ROW + PAD * 2 };
 }
 
 // ---- tree drawing, with motion --------------------------------------------
 let shown = new Map();   // id -> {x, y} as last drawn
-let anim = 0, treeSvg = null, linkLayer = null, nodeLayer = null, firstDraw = true;
+let anim = 0, treeSvg = null, linkLayer = null, nodeLayer = null, defs = null, firstDraw = true;
 const ease = (t) => 1 - Math.pow(1 - t, 3);
-const curve = (px, py, cx, cy) => { const mx = (px + cx) / 2; return "M" + px + "," + py + "C" + mx + "," + py + " " + mx + "," + cy + " " + cx + "," + cy; };
+// A link from a parent's dot to a child's dot: one smooth S, level at both ends.
+function curve(px, py, cx, cy) {
+  const mx = (px + cx) / 2;
+  return "M" + px + "," + py + "C" + mx + "," + py + " " + mx + "," + cy + " " + cx + "," + cy;
+}
 
 function nodeEl(r) {
-  const n = r.n, L = r.label, lvl = hlevel(n), color = "var(" + HCOLOR[lvl] + ")";
-  const leftSide = r.open;            // the label sits on the left of the dot
+  const n = r.n, L = r.label, lvl = hlevel(n), color = "var(" + HCOLOR[lvl] + ")", ink = branchColor(n.id);
   const g = s("g", { class: "nd", "data-id": n.id, tabindex: "0", role: "button", "aria-label": n.title + ", v" + n.version + ", " + HEALTH[lvl] });
-  const tx = leftSide ? -12 : 12, anchor = leftSide ? "end" : "start";
-  const hitX = leftSide ? -L.w - 20 : -10, hitW = L.w + 30 + (r.kids && !r.open ? 26 : 0);
-  g.append(s("rect", { class: "hit", x: hitX, y: -22, width: hitW, height: 42, rx: 8 }));
-  // line 1: title, then version
-  const t1 = s("text", { class: "t1 halo", x: tx, y: -3, "text-anchor": anchor });
-  t1.append(s("tspan", {}, L.title), s("tspan", { class: "ver", dx: "7" }, L.ver));
-  // line 2: status, then the task squares
-  const squaresW = L.ts.length ? L.ts.length * 10 + 8 : 0;
-  const statusX = leftSide ? tx - squaresW : tx;
-  g.append(t1, s("text", { class: "t2 halo", x: statusX, y: 13, "text-anchor": anchor, fill: color }, L.status));
-  const sqStart = leftSide ? tx - L.ts.length * 10 + 3 : tx + L.sw + 8;
-  L.ts.forEach((t, i) => g.append(s("rect", { x: sqStart + i * 10, y: 6, width: 7, height: 7, rx: 1.5,
+  const left = r.open, k = L.k, tx = left ? -14 : 14, anchor = left ? "end" : "start";
+  const hx = left ? -L.w - 26 : -12, hw = left ? L.w + 40 : rightOf(r) + 14;
+  g.append(s("rect", { class: "hit", x: hx, y: -16 * L.k, width: hw, height: 50 * L.k, rx: 8 }));
+  // above the link: title and version; below it: status and the task squares
+  const t1 = s("text", { class: "t1 halo", x: tx, y: 5.5 * k, "text-anchor": anchor, style: "font-size:" + 15.5 * k + "px" });
+  t1.append(s("tspan", {}, L.title), s("tspan", { class: "ver", dx: String(7 * k), style: "font-size:" + 12 * k + "px" }, L.ver));
+  const sqW = L.ts.length ? (8 + L.ts.length * 11) * k : 0;
+  g.append(t1, s("text", { class: "t2 halo", x: left ? tx - sqW : tx, y: 8 + 21 * k, "text-anchor": anchor, fill: color, style: "font-size:" + 13 * k + "px" }, L.status));
+  const sq0 = left ? tx - sqW + 8 * k : tx + L.sw + 8 * k;
+  L.ts.forEach((t, i) => g.append(s("rect", { x: sq0 + i * 11 * k, y: 8 + 21 * k - 9.5 * k, width: 8 * k, height: 8 * k, rx: 1.5,
     fill: t.status === "planned" ? "none" : "var(" + TCOLOR[t.status] + ")", stroke: t.status === "planned" ? "var(--idle)" : "none", "stroke-width": 1.3 })));
   // the dot: a ring for an open branch, filled for a leaf or a folded branch
   const filled = !r.open;
   g.append(s("circle", { class: "ring", r: 8.5 }));
-  g.append(s("circle", { class: "dot", r: 4.5, fill: filled ? color : "var(--bg)", stroke: color }));
-  if (r.kids && !r.open) g.append(s("text", { class: "more", x: 12 + L.w + 8, y: 4 }, "+" + r.kids));
+  g.append(s("circle", { class: "dot", r: 4.5, fill: filled ? ink : "var(--bg)", stroke: ink }));
+  if (r.kids && !r.open) g.append(s("text", { class: "more", x: 14 + L.w + 14, y: 4 }, "+" + r.kids));
   g.addEventListener("click", (e) => {
     const t = e.target;
     if (r.kids && t.classList && (t.classList.contains("dot") || t.classList.contains("ring") || t.classList.contains("more"))) { toggleFold(n.id); return; }
@@ -436,7 +437,7 @@ function drawTree(animate) {
   for (const [id, r] of L.nodes) to.set(id, { x: r.x, y: r.y });
   // A node that appears grows out of its nearest shown ancestor, one that goes folds back into it.
   const anchorOf = (id, map) => { let n = nodeById(id); while (n && n.parent) { if (map.has(n.parent)) return map.get(n.parent); n = nodeById(n.parent); } return null; };
-  linkLayer.replaceChildren(); nodeLayer.replaceChildren();
+  linkLayer.replaceChildren(); nodeLayer.replaceChildren(); defs.replaceChildren();
   const items = [];
   for (const id of new Set([...from.keys(), ...to.keys()])) {
     const node = nodeById(id); if (!node) continue;
@@ -444,12 +445,20 @@ function drawTree(animate) {
     const start = from.get(id) || anchorOf(id, from) || to.get(id);
     const end = to.get(id) || anchorOf(id, to) || start;
     const rec = r || { n: node, open: false, kids: kidsOf(id).length, label: labelOf(node), parent: node.parent, depth: 0 };
+    if (rec.chan === undefined) rec.chan = chanOf(rec);
+    if (!r) { const pr = L.nodes.get(node.parent); rec.chan = pr ? chanOf(pr) : rec.chan; }
     const g = nodeEl(rec);
     nodeLayer.append(g);
     const par = node.parent;
     let link = null;
-    if (par && (to.has(par) || from.has(par))) { link = s("path", { class: "lk", "data-id": id, "data-parent": par }); linkLayer.append(link); }
-    items.push({ id, g, link, par, start, end, leaving, entering: !from.has(id), depth: rec.depth || 0 });
+    let grad = null;
+    if (par && (to.has(par) || from.has(par))) {
+      grad = s("linearGradient", { id: "lg-" + id, gradientUnits: "userSpaceOnUse" },
+        s("stop", { offset: "0", "stop-color": branchColor(par) }), s("stop", { offset: "1", "stop-color": branchColor(id) }));
+      defs.append(grad);
+      link = s("path", { class: "lk", "data-id": id, "data-parent": par, stroke: "url(#lg-" + id + ")" }); linkLayer.append(link);
+    }
+    items.push({ id, g, link, grad, par, chan: rec.chan, start, end, leaving, entering: !from.has(id), depth: rec.depth || 0 });
   }
   const T = REDUCED || !animate ? 0 : 340;
   const place = (k) => {
@@ -458,7 +467,11 @@ function drawTree(animate) {
       const p = at.get(it.id), o = it.leaving ? 1 - k : it.entering && T ? k : 1;
       it.g.setAttribute("transform", "translate(" + p.x + "," + p.y + ")");
       it.g.style.opacity = o === 1 ? "" : o;
-      if (it.link) { const q = at.get(it.par) || p; it.link.setAttribute("d", curve(q.x, q.y, p.x, p.y)); it.link.style.opacity = o === 1 ? "" : o; }
+      if (it.link) {
+        const q = at.get(it.par) || p, qx = q.x;
+        it.link.setAttribute("d", curve(qx, q.y, p.x, p.y)); it.link.style.opacity = o === 1 ? "" : o;
+        it.grad.setAttribute("x1", qx); it.grad.setAttribute("y1", q.y); it.grad.setAttribute("x2", p.x); it.grad.setAttribute("y2", p.y + 0.01);
+      }
     }
   };
   const finish = () => { for (const it of items) if (it.leaving) { it.g.remove(); if (it.link) it.link.remove(); } };
@@ -515,7 +528,7 @@ function showPop(n, g) {
   if (!n || !g.isConnected) return;
   const lvl = hlevel(n), ts = tasksUnder(n.id).slice().reverse(), kids = kidsOf(n.id).length;
   const parent = n.parent ? nodeById(n.parent) : null;
-  pop.replaceChildren(
+  pop.replaceChildren(...[
     h("div", { class: "k1" }, h("span", { class: "pt" }, parent ? parent.title : "Core"), h("span", { class: "mono" }, "· " + n.id + " · v" + n.version)),
     h("h4", {}, n.title),
     h("span", { class: "st" }, h("i", { style: "background:var(" + HCOLOR[lvl] + ")" }), HEALTH[lvl]),
@@ -523,14 +536,15 @@ function showPop(n, g) {
     h("div", { class: "facts" }, h("span", {}, h("b", {}, String(n.invariants.length)), " rules"), h("span", {}, h("b", {}, String(n.bans.length)), " bans"),
       kids ? h("span", {}, h("b", {}, String(kids)), " below") : null, h("span", {}, h("b", {}, String(ts.length)), " tasks")),
     ts.length ? h("ul", {}, ts.slice(0, 4).map((t) => h("li", {}, sq(t.status), h("span", { class: "t" }, t.title), h("span", { class: "u" }, usageText(t))))) : null,
-    h("div", { class: "foot" }, kids ? "Click to open · click the dot to fold" : "Click to open"));
-  // Open the card away from the branch the node leads to: to the left of a node with children shown.
+    h("div", { class: "foot" }, kids ? "Click to open · click the dot to fold" : "Click to open")].filter(Boolean));
   const r = g.getBoundingClientRect(), pw = 320, ph = pop.offsetHeight || 200;
-  const branchRight = kidsOf(n.id).some((k) => shown.has(k.id));
-  let x = branchRight ? r.left - pw - 12 : r.right + 12, y = r.top - 8;
-  if (x < 12) x = r.right + 12;
-  if (x + pw > innerWidth - 12) x = Math.max(12, r.left - pw - 12);
+  let x = r.right + 12, y = r.top - 8;                     // to the right of the node
+  if (x + pw > innerWidth - 12) {                          // no room: below it, against the right edge
+    x = Math.max(12, innerWidth - pw - 12);
+    y = r.bottom + 8 + ph > innerHeight - 12 ? r.top - ph - 8 : r.bottom + 8;
+  }
   if (y + ph > innerHeight - 12) y = Math.max(12, innerHeight - ph - 12);
+  if (y < 12) y = 12;
   pop.style.left = x + "px"; pop.style.top = y + "px";
   pop.classList.add("on"); pop.setAttribute("aria-hidden", "false");
 }
@@ -563,18 +577,188 @@ function fitZoom() {
   setZoom(Math.min(1, (sc.clientWidth - 4) / +frame.dataset.w, (maxH - 4) / +frame.dataset.h));
   sc.scrollLeft = 0; sc.scrollTop = 0;
 }
-function setTheme(t) {
-  document.documentElement.dataset.theme = t;
-  try { localStorage.setItem(TKEY, t); } catch (err) { /* no storage here */ }
-  const b = document.querySelector(".theme-btn");
-  if (b) { b.replaceChildren(icon(t === "dark" ? "sun" : "moon")); b.setAttribute("aria-label", t === "dark" ? "Light theme" : "Dark theme"); b.dataset.tip = t === "dark" ? "Light theme" : "Dark theme"; }
-}
+
+// ---- the sea: sharks and schools of small fish, drawn in characters behind the page ----
+// Sharks are a chain of spine nodes pulled along by the head, so the body bends as it turns;
+// the body is painted onto a grid of character cells, brighter toward the spine. Small fish
+// school (keep apart, line up, stay together) and scatter from sharks and from the pointer.
+const Sea = (() => {
+  const CW = 9, CH = 16;                          // one character cell, in CSS pixels
+  const RAMP = [".", ":", "-=", "+*", "TA", "ER", "%", "#@"];   // sparse to dense
+  const SKIN = "#a2bac6", LIT = "#c9dde6", GRID = "rgba(133, 183, 202, 0.04)";
+  const FONT = "600 12.5px 'JetBrains Mono', ui-monospace, Menlo, monospace";
+  const cv = document.getElementById("sea"), ctx = cv.getContext("2d");
+  let W = 0, H = 0, cols = 0, rows = 0, shade = null, sharks = [], fish = [], raf = 0, last = 0, t = 0, on = true;
+  const mouse = { x: -1e4, y: -1e4 };
+  // The fish live only in the tree's canvas: its box on screen, read every frame.
+  let A = { x0: 0, y0: 0, x1: 0, y1: 0 };
+  function area() {
+    const c = document.querySelector(".canvas");
+    if (!c) return { x0: 0, y0: 0, x1: 0, y1: 0 };
+    const r = c.getBoundingClientRect();
+    return { x0: Math.max(0, r.left), y0: Math.max(0, r.top), x1: Math.min(W, r.right), y1: Math.min(H, r.bottom) };
+  }
+  try { on = localStorage.getItem("thinspec.sea") !== "off"; } catch (err) { /* no storage here */ }
+  const rnd = (a, b) => a + Math.random() * (b - a);
+  const N = 22;                                   // spine nodes per shark
+
+  function makeShark(i) {
+    const len = rnd(340, 480), seg = len / (N - 1), heading = rnd(0, Math.PI * 2);
+    const a = area(), aw = Math.max(1, a.x1 - a.x0), ah = Math.max(1, a.y1 - a.y0);
+    const x = a.x0 + rnd(0.15, 0.85) * aw, y = a.y0 + rnd(0.2, 0.8) * ah;
+    const nodes = [];
+    for (let k = 0; k < N; k++) nodes.push({ x: x - Math.cos(heading) * seg * k, y: y - Math.sin(heading) * seg * k });
+    return { nodes, seg, len, heading, turn: 0, speed: rnd(28, 36), phase: rnd(0, 6.28), girth: len * rnd(0.085, 0.1), wander: rnd(0, 100) + i * 37 };
+  }
+  function makeFish() {
+    const a = area(), aw = Math.max(1, a.x1 - a.x0), ah = Math.max(1, a.y1 - a.y0);
+    const n = [], schools = Math.max(2, Math.round(aw * ah / 220000));
+    for (let s = 0; s < schools; s++) {
+      const cx = a.x0 + rnd(0.1, 0.9) * aw, cy = a.y0 + rnd(0.1, 0.9) * ah, ang = rnd(0, 6.28), size = Math.round(rnd(12, 26));
+      for (let k = 0; k < size; k++) n.push({ x: cx + rnd(-60, 60), y: cy + rnd(-25, 25), vx: Math.cos(ang) * 34, vy: Math.sin(ang) * 12, school: s, tone: rnd(0.35, 0.85) });
+    }
+    return n;
+  }
+  // Body half-width (px) at s along the shark, 0 = snout; seen from above: pectoral fins and a tail.
+  function girth(sh, s) {
+    let w;
+    if (s < 0.1) w = Math.sqrt(s / 0.1) * 0.75;
+    else if (s < 0.45) w = 0.75 + 0.25 * Math.sin(Math.PI * (s - 0.1) / 0.7);
+    else w = Math.max(0.12, 1 - (s - 0.45) / 0.55 * 0.9);
+    w *= sh.girth;
+    if (s > 0.24 && s < 0.4) w += sh.girth * 1.5 * Math.sin(Math.PI * (s - 0.24) / 0.16) ** 1.5;      // pectoral fins
+    if (s > 0.9) w += sh.girth * 0.9 * ((s - 0.9) / 0.1) ** 1.2;                                     // tail
+    return w;
+  }
+  function stepShark(sh, dt) {
+    // Wander: a slow, smooth turn, pulled back toward the middle near the edges.
+    sh.wander += dt * 0.35;
+    let want = Math.sin(sh.wander) * 0.35 + Math.sin(sh.wander * 0.37 + 1.3) * 0.25;
+    const h = sh.nodes[0], m = 120;
+    if (h.x < A.x0 + m || h.x > A.x1 - m || h.y < A.y0 + m || h.y > A.y1 - m) {
+      const to = Math.atan2((A.y0 + A.y1) / 2 - h.y, (A.x0 + A.x1) / 2 - h.x);
+      let d = to - sh.heading; d = Math.atan2(Math.sin(d), Math.cos(d));
+      want += Math.sign(d) * 0.9;
+    }
+    sh.turn += (want - sh.turn) * Math.min(1, dt * 1.5);
+    sh.heading += sh.turn * dt;
+    sh.phase += dt * (2 + sh.speed / 24);
+    h.x += Math.cos(sh.heading) * sh.speed * dt; h.y += Math.sin(sh.heading) * sh.speed * dt;
+    for (let k = 1; k < N; k++) {                 // each node follows the one ahead at a fixed distance
+      const a = sh.nodes[k - 1], b = sh.nodes[k], dx = b.x - a.x, dy = b.y - a.y, d = Math.hypot(dx, dy) || 1;
+      b.x = a.x + dx / d * sh.seg; b.y = a.y + dy / d * sh.seg;
+    }
+  }
+  function paintShark(sh) {
+    for (let k = 0; k < N - 1; k++) {
+      const a = sh.nodes[k], b = sh.nodes[k + 1];
+      const tx = b.x - a.x, ty = b.y - a.y, tl = Math.hypot(tx, ty) || 1, nx = -ty / tl, ny = tx / tl;
+      for (let j = 0; j < 4; j++) {
+        const f = j / 4, s = (k + f) / (N - 1);
+        const sway = Math.sin(sh.phase - s * 5) * sh.girth * 0.5 * s * s;
+        const px = a.x + tx * f + nx * sway, py = a.y + ty * f + ny * sway, w = girth(sh, s);
+        for (let v = -w; v <= w; v += 2.5) {
+          const x = px + nx * v, y = py + ny * v, c = Math.floor(x / CW), r = Math.floor(y / CH);
+          if (c < 0 || r < 0 || c >= cols || r >= rows) continue;
+          const val = (1 - Math.abs(v) / (w + 0.01)) ** 0.7 * (0.55 + 0.45 * (1 - s));
+          const i = r * cols + c; if (val > shade[i]) shade[i] = val;
+        }
+      }
+    }
+  }
+  function stepFish(dt) {
+    for (const f of fish) {
+      let ax = 0, ay = 0, cx = 0, cy = 0, vx = 0, vy = 0, n = 0;
+      for (const o of fish) {
+        if (o === f) continue;
+        const dx = o.x - f.x, dy = o.y - f.y, d2 = dx * dx + dy * dy;
+        if (d2 < 196) { ax -= dx / (d2 + 1) * 420; ay -= dy / (d2 + 1) * 420; }          // keep apart
+        if (o.school === f.school && d2 < 6400) { cx += o.x; cy += o.y; vx += o.vx; vy += o.vy; n++; }
+      }
+      if (n) { ax += (cx / n - f.x) * 0.9 + (vx / n - f.vx) * 1.4; ay += (cy / n - f.y) * 0.9 + (vy / n - f.vy) * 1.4; }
+      const flee = (x, y, r, k) => { const dx = f.x - x, dy = f.y - y, d = Math.hypot(dx, dy); if (d < r && d > 0) { ax += dx / d * k * (1 - d / r); ay += dy / d * k * (1 - d / r); } };
+      for (const sh of sharks) flee(sh.nodes[0].x, sh.nodes[0].y, 150, 900);
+      flee(mouse.x, mouse.y, 110, 1300);
+      const m = 60;                               // turn back before the edge
+      if (f.x < A.x0 + m) ax += (A.x0 + m - f.x) * 2; if (f.x > A.x1 - m) ax -= (f.x - A.x1 + m) * 2;
+      if (f.y < A.y0 + m) ay += (A.y0 + m - f.y) * 2; if (f.y > A.y1 - m) ay -= (f.y - A.y1 + m) * 2;
+      ax += rnd(-30, 30); ay += rnd(-30, 30);
+      f.vx += ax * dt; f.vy += (ay * dt) * 0.6; f.vy *= 1 - Math.min(1, dt * 0.8);
+      const sp = Math.hypot(f.vx, f.vy) || 1, want = Math.min(80, Math.max(22, sp));
+      f.vx = f.vx / sp * want; f.vy = f.vy / sp * want;
+      f.x += f.vx * dt; f.y += f.vy * dt;
+    }
+  }
+  function draw() {
+    ctx.clearRect(0, 0, W, H);
+    if (A.x1 <= A.x0 || A.y1 <= A.y0) return;               // the canvas is scrolled out of view
+    ctx.save(); ctx.beginPath(); ctx.rect(A.x0, A.y0, A.x1 - A.x0, A.y1 - A.y0); ctx.clip();
+    ctx.strokeStyle = GRID; ctx.lineWidth = 1; ctx.beginPath();
+    for (let c = 0; c <= cols; c += 1) { const x = Math.round(c * CW) + 0.5; ctx.moveTo(x, 0); ctx.lineTo(x, H); }
+    for (let r = 0; r <= rows; r += 1) { const y = Math.round(r * CH) + 0.5; ctx.moveTo(0, y); ctx.lineTo(W, y); }
+    ctx.stroke();
+    shade.fill(0);
+    for (const sh of sharks) paintShark(sh);
+    for (let r = 0; r < rows; r++) for (let c = 0; c < cols; c++) {
+      const v = shade[r * cols + c]; if (v < 0.04) continue;
+      const roll = Math.abs(Math.sin(c * 12.9898 + r * 78.233 + Math.floor(t * 4) * 0.37) * 43758.5453) % 1;
+      const tier = RAMP[Math.max(0, Math.min(RAMP.length - 1, Math.floor(v * (RAMP.length - 0.01) + (roll - 0.5) * 0.9)))];
+      const glyph = tier[Math.floor(roll * 7) % tier.length];
+      ctx.fillStyle = roll < 0.12 && v > 0.3 ? LIT : SKIN;
+      ctx.globalAlpha = 0.07 + v * 0.18;
+      ctx.fillText(glyph, c * CW + 1, r * CH + CH * 0.76);
+    }
+    for (const f of fish) {
+      const g = Math.abs(f.vx) > Math.abs(f.vy) * 2 ? "-" : f.vx * f.vy > 0 ? "\\" : "/";
+      ctx.fillStyle = SKIN; ctx.globalAlpha = f.tone * 0.25;
+      ctx.fillText(g, Math.floor(f.x / CW) * CW + 1, Math.floor(f.y / CH) * CH + CH * 0.76);
+    }
+    ctx.globalAlpha = 1;
+    ctx.restore();
+  }
+  function loop(now) {
+    const dt = last ? Math.min(0.05, (now - last) / 1000) : 0;
+    if (!last || now - last >= 1000 / 30) {
+      last = now; t += dt;
+      A = area();
+      for (const sh of sharks) stepShark(sh, dt);
+      stepFish(dt);
+      draw();
+    }
+    raf = requestAnimationFrame(loop);
+  }
+  function size() {
+    const dpr = Math.min(2, window.devicePixelRatio || 1);
+    W = innerWidth; H = innerHeight; cols = Math.ceil(W / CW); rows = Math.ceil(H / CH);
+    cv.width = Math.round(W * dpr); cv.height = Math.round(H * dpr);
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    ctx.font = FONT;
+    shade = new Float32Array(cols * rows);
+    sharks = Array.from({ length: Math.max(2, Math.min(3, Math.round(W * H / 600000))) }, (_, i) => makeShark(i));
+    fish = makeFish();
+  }
+  function start() {
+    cancelAnimationFrame(raf); raf = 0; last = 0;
+    cv.classList.toggle("off", !on);
+    if (on && !document.hidden) raf = requestAnimationFrame(loop);
+  }
+  size(); start();
+  addEventListener("resize", () => { size(); if (!raf && on) draw(); });
+  addEventListener("pointermove", (e) => { mouse.x = e.clientX; mouse.y = e.clientY; }, { passive: true });
+  document.addEventListener("pointerleave", () => { mouse.x = mouse.y = -1e4; });
+  document.addEventListener("visibilitychange", start);
+  if (document.fonts && document.fonts.ready) document.fonts.ready.then(() => { ctx.font = FONT; });
+  return {
+    get on() { return on; },
+    reset() { size(); A = area(); },
+    toggle() { on = !on; try { localStorage.setItem("thinspec.sea", on ? "on" : "off"); } catch (err) { /* no storage here */ } start(); }
+  };
+})();
 
 // ---- page ------------------------------------------------------------------
 function topBar() {
   const open = DATA.tasks.filter((t) => t.status === "active" || t.status === "blocked").length;
   const waiting = DATA.tasks.filter((t) => t.status === "blocked").length;
-  const dark = document.documentElement.dataset.theme === "dark";
   return h("header", { class: "top wrap" },
     h("div", { class: "crumb" }, h("span", { class: "app" }, "ThinSpec"), h("span", { class: "sep" }, "/"), h("h1", {}, DATA.repo)),
     h("div", { class: "stats" },
@@ -582,8 +766,8 @@ function topBar() {
       h("span", {}, h("b", { class: "num" }, String(open)), " open " + (open === 1 ? "task" : "tasks")),
       waiting ? h("span", { class: "waiting" }, h("b", { class: "num" }, String(waiting)), " waiting for you") : null,
       LIVE ? h("span", { class: "live" }, h("i", {}), "Live") : h("span", { class: "opt" }, when(DATA.generated)),
-      h("button", { class: "icon-btn theme-btn", type: "button", "aria-label": dark ? "Light theme" : "Dark theme", "data-tip": dark ? "Light theme" : "Dark theme",
-        onclick: () => setTheme(document.documentElement.dataset.theme === "dark" ? "light" : "dark") }, icon(dark ? "sun" : "moon"))));
+      h("button", { class: "icon-btn fish-btn", type: "button", "aria-pressed": Sea.on ? "true" : "false", "aria-label": Sea.on ? "Hide the fish" : "Show the fish",
+        "data-tip": Sea.on ? "Hide the fish" : "Show the fish", style: Sea.on ? null : "opacity:.45", onclick: () => { Sea.toggle(); render(); } }, icon("fish"))));
 }
 function notes() {
   const out = [];
@@ -601,8 +785,8 @@ function stage() {
   treeSvg = null;
   if (!DATA.nodes.length) return h("div", { class: "wrap" }, h("p", { class: "empty", style: "padding:48px 0" }, "No designs yet. Add a core node to the abstraction folder."));
   treeSvg = s("svg", { class: "tree", role: "group", "aria-label": "Design tree" });
-  linkLayer = s("g", {}); nodeLayer = s("g", {});
-  treeSvg.append(linkLayer, nodeLayer);
+  linkLayer = s("g", {}); nodeLayer = s("g", {}); defs = s("defs", {});
+  treeSvg.append(defs, linkLayer, nodeLayer);
   const box = h("div", { class: "graph" }); box.append(treeSvg);
   const frame = h("div", { class: "graph-zoom", "data-w": 1, "data-h": 1 }, box);
   const zb = (child, tipText, fn, extra) => h("button", Object.assign({ type: "button", "data-tip": tipText, "aria-label": tipText, onclick: fn }, extra || {}), child);
@@ -704,7 +888,7 @@ function render() {
   if (firstDraw) {
     // Wait for the fonts, so the labels are measured in the face they are drawn in.
     const ready = document.fonts && document.fonts.ready ? Promise.race([document.fonts.ready, new Promise((r) => setTimeout(r, 900))]) : Promise.resolve();
-    ready.then(() => { drawTree(false); if (fitFirst) { fitZoom(); fitFirst = false; } else setZoom(zoom); });
+    ready.then(() => { drawTree(false); if (fitFirst) { fitZoom(); fitFirst = false; } else setZoom(zoom); Sea.reset(); });
   } else { drawTree(false); restore(); setZoom(zoom); }
 }
 
