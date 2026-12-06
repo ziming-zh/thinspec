@@ -37,7 +37,7 @@ except ImportError:  # pragma: no cover
 
 EDIT_TOOLS = ("Edit", "Write", "MultiEdit", "NotebookEdit", "apply_patch")  # apply_patch: Codex
 MUTATING_CLI = re.compile(
-    r"\bthinspec\s+(task\s+(start|add|decide|budget)|node\s+(add|rename|retire|move)|revise|verify\s+[\w-]+|restore|ban)\b"
+    r"\bthinspec\s+(task\s+(start|add|decide|budget)|node\s+(add|rename|retire|move)|round\s+(start|close)|revise|verify\s+[\w-]+|restore|ban)\b"
 )
 # A shell command that writes into the state folder: a redirect, or a file-changing verb aimed at it.
 TAMPER = re.compile(
@@ -55,7 +55,8 @@ How work is tracked here:
 - The lines your edits change and the runs of the check are counted automatically against the active task.
 - A budget is an estimate, not a limit. Reaching it stops nothing: you are told once, and you look at why the work is taking more than expected.
 - When a task goes far past its estimate, edits and check runs for that task pause. This is treated as evidence about the design above the task, and the user chooses: extend the budget, step back and revise the design, or ban the approach.
-- Bans on a node apply to everything under it and are not retried.
+- Bans on a node apply to everything under it and are not retried. Invariants and bans may carry `[check: <cmd>]`; those checks inherit along the ancestor chain, must pass after the latest edit, and cannot be dropped when closing a task.
+- Time-bound optimization or milestone pushes across existing nodes are tracked as rounds (round_start / round_close), not by adding temporary sprint nodes to {abs}/.
 - A change to {abs}/ or to a budget does not wait for the user's approval. Go on, and when the turn ends tell them every such change you made: what changed and why. To change a node, call node_revise first: the earlier text is kept, so they can switch back. A version is a decision: its number goes up only when you pass decision=true, which is when a rule is added, dropped or reversed or the user stepped back. A rewording, a rename or moved text takes no new number.
 - The spec is verified as the work goes on. When a round of work under a node ends (a task closes with a result, or your turn ends having changed code or run the check), that node is owed a verification: read it against the result or the change and settle which holds. It still fits: record why with node_verify. The evidence overturns it, or something new was learned: revise it. It, or a rule in it, holds more generally: move it up a level.
 - A revision is not finished at the node revised: the node above it and the nodes under it are owed a verification against the new text, and a node you revise is carried on the same way. The overview lists every node still to verify; the spec is sound when it lists none.
@@ -401,7 +402,7 @@ def _pre(repo: Repo, sid: str, payload: dict, now: float, agent: str) -> Optiona
             sess["asked_start"] = out is not None   # only an answer from the person confirms a budget
             return out
         if name in ("task_decide", "task_budget", "ban_add", "node_revise", "node_verify", "node_move",
-                    "node_restore", "node_add"):
+                    "node_restore", "node_add", "round_start", "round_close"):
             detail = ", ".join("%s=%s" % (k, v) for k, v in ti.items() if v not in (None, "", 0))
             return ask("ThinSpec: this records a decision that is yours to make (%s: %s)." % (name, detail[:400]),
                        "recorded %s (%s)" % (name, detail[:200]),

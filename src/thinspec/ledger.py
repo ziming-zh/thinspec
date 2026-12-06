@@ -143,6 +143,7 @@ class Task:
     authors: Set[str] = field(default_factory=set)
     reviews: Dict[str, dict] = field(default_factory=dict)
     last_edit: int = -1
+    round: Optional[str] = None
 
     @property
     def is_open(self) -> bool:
@@ -197,6 +198,23 @@ class Task:
 
 
 @dataclass
+class Round:
+    """One time-bound push (e.g. an optimization round or milestone) spanning existing nodes."""
+    id: str
+    title: str = ""
+    goal: str = ""
+    nodes: List[str] = field(default_factory=list)
+    status: str = "active"  # active | done | abandoned
+    started: Optional[str] = None
+    ended: Optional[str] = None
+    result: Optional[str] = None
+
+    @property
+    def is_active(self) -> bool:
+        return self.status == "active"
+
+
+@dataclass
 class Session:
     """One agent session, as the record knows it: who it is and what it last worked on."""
     id: str
@@ -215,6 +233,7 @@ WORK_EVENTS = ("task_started", "task_joined", "patch", "trial", "check_run", "ti
 @dataclass
 class State:
     tasks: Dict[str, Task] = field(default_factory=dict)
+    rounds: Dict[str, Round] = field(default_factory=dict)
     sessions: Dict[str, Session] = field(default_factory=dict)
     untracked_patches: int = 0
     untracked_lines: int = 0
@@ -238,6 +257,12 @@ class State:
 
     def tasks_under(self, node_id: str) -> List[Task]:
         return [t for t in self.tasks.values() if t.parent == node_id]
+
+    def active_rounds(self) -> List[Round]:
+        return [r for r in self.rounds.values() if r.is_active]
+
+    def tasks_in_round(self, round_id: str) -> List[Task]:
+        return [t for t in self.tasks.values() if t.round == round_id]
 
 
 def norm_cmd(cmd) -> str:
@@ -267,6 +292,7 @@ DIGEST_CHARS = 160
 TIMELINE_EVENTS = (
     "node_added", "node_revised", "node_verified", "node_moved", "node_renamed", "node_retired", "ban_added",
     "abstraction_edited", "alarm", "decision", "task_started", "task_done",
+    "round_started", "round_closed",
 )
 
 
@@ -312,6 +338,7 @@ def replay(events: List[dict]) -> State:
                 budget=_budget(ev.get("budget")), set_by=ev.get("set_by") if ev.get("budget") else None,
                 created=ev.get("ts"),
                 major=bool(ev.get("major")),
+                round=ev.get("round") or None,
             )
         elif kind == "task_started" and task:
             task.status = "active"
@@ -409,6 +436,8 @@ def replay(events: List[dict]) -> State:
             for t in st.tasks.values():
                 if t.parent == old:
                     t.parent = new
+            for r in st.rounds.values():
+                r.nodes = [new if n == old else n for n in r.nodes]
             for past in st.timeline:
                 if past.get("node") == old:
                     past["node"] = new
@@ -426,4 +455,20 @@ def replay(events: List[dict]) -> State:
             for t in st.tasks.values():
                 if t.parent == ev["node"]:
                     t.parent = ev["into"]
+        elif kind == "round_started" and ev.get("round"):
+            rid = str(ev["round"])
+            st.rounds[rid] = Round(
+                id=rid,
+                title=str(ev.get("title") or ""),
+                goal=str(ev.get("goal") or ""),
+                nodes=[str(n) for n in (ev.get("nodes") or [])],
+                status="active",
+                started=ev.get("ts"),
+            )
+        elif kind == "round_closed" and ev.get("round"):
+            rnd = st.rounds.get(str(ev["round"]))
+            if rnd is not None:
+                rnd.status = "abandoned" if ev.get("abandoned") else "done"
+                rnd.ended = ev.get("ts")
+                rnd.result = ev.get("result")
     return st

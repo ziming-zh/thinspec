@@ -77,6 +77,8 @@ def cmd_show(args) -> int:
     state = repo.state()
     if args.id in state.tasks:
         print(repo.task_text(state.tasks[args.id]))
+    elif args.id in state.rounds:
+        print(repo.round_detail_text(state.rounds[args.id], state))
     else:
         print(repo.context_text(args.id))
     return 0
@@ -92,7 +94,25 @@ def cmd_check(args) -> int:
         print("  - %s" % p)
     if not found:
         print("  no problems")
-    return 1 if found else 0
+    rc = 1 if found else 0
+    if args.rules:
+        results = repo.run_rule_checks(node_id=args.node)
+        if not results:
+            print("Rule checks: none declared.")
+        else:
+            failed = 0
+            print("Rule checks (%d):" % len(results))
+            for r in results:
+                mark = "PASS" if r["passed"] else "FAIL"
+                print("  [%s] %s (%s on '%s'): `%s`" % (mark, r["rule"], r["rule_kind"], r["node"], r["cmd"]))
+                if not r["passed"]:
+                    failed += 1
+                    err = (r["stderr"] or r["stdout"] or "").strip()
+                    if err:
+                        print("         %s" % err.splitlines()[-1][:200])
+            if failed:
+                rc = 1
+    return rc
 
 
 def cmd_node_add(args) -> int:
@@ -177,14 +197,58 @@ def cmd_restore(args) -> int:
 
 def cmd_ban(args) -> int:
     repo = _repo(args)
-    repo.add_ban(args.node, args.text, args.reason or "", task=args.task)
+    repo.add_ban(args.node, args.text, args.reason or "", task=args.task, check_cmd=args.check_cmd)
     print("Added to the ban list of '%s'." % args.node)
+    return 0
+
+
+def cmd_round_start(args) -> int:
+    repo = _repo(args)
+    rnd = repo.start_round(round_id=args.id, title=args.title, goal=args.goal, nodes=args.node)
+    focus = " (focus: %s)" % ", ".join(rnd.nodes) if rnd.nodes else ""
+    print("Started round %s \"%s\"%s." % (rnd.id, rnd.title, focus))
+    return 0
+
+
+def cmd_round_close(args) -> int:
+    repo = _repo(args)
+    rnd = repo.close_round(round_id=args.id, result=args.result or "", abandon=args.abandon)
+    print("Closed round %s as %s." % (rnd.id, rnd.status))
+    return 0
+
+
+def cmd_round_list(args) -> int:
+    repo = _repo(args)
+    state = repo.state()
+    rounds = list(state.rounds.values())
+    if not rounds:
+        print("No rounds yet.")
+        return 0
+    for r in rounds:
+        ts = state.tasks_in_round(r.id)
+        done = sum(1 for t in ts if t.status == "done")
+        focus = "  [%s]" % ", ".join(r.nodes) if r.nodes else ""
+        print("%-10s %-10s %s%s  (%d/%d tasks done)" % (r.id, r.status, r.title, focus, done, len(ts)))
+    return 0
+
+
+def cmd_round_show(args) -> int:
+    repo = _repo(args)
+    state = repo.state()
+    rid = args.id
+    if not rid:
+        active = state.active_rounds()
+        if not active:
+            raise ThinSpecError("No active round. Give a round id or run `thinspec round list`.")
+        rid = active[-1].id
+    print(repo.round_detail_text(repo.round(rid), state))
     return 0
 
 
 def cmd_task_add(args) -> int:
     repo = _repo(args)
-    tid = repo.plan_task(args.parent, args.title, args.check, args.check_cmd, _budget(args), set_by="user", major=args.major)
+    tid = repo.plan_task(args.parent, args.title, args.check, args.check_cmd, _budget(args),
+                         set_by="user", major=args.major, round_id=args.round_id)
     print("Planned %s under '%s' (%s)." % (tid, args.parent, fmt_budget(_budget(args))))
     return 0
 
@@ -192,7 +256,8 @@ def cmd_task_add(args) -> int:
 def cmd_task_start(args) -> int:
     repo = _repo(args)
     task = repo.start_task(task_id=args.task, parent=args.parent, title=args.title, check=args.check,
-                           check_cmd=args.check_cmd, budget=_budget(args), set_by="user", review_check=True, major=args.major)
+                           check_cmd=args.check_cmd, budget=_budget(args), set_by="user",
+                           review_check=True, major=args.major, round_id=args.round_id)
     print("Started %s \"%s\" under '%s'. Budget: %s." % (task.id, task.title, task.parent, fmt_budget(task.budget)))
     if task.check_review_pending:
         print(check_review_prompt(task))
@@ -380,7 +445,11 @@ def build_parser() -> argparse.ArgumentParser:
     s.add_argument("id")
     s.set_defaults(fn=cmd_show)
 
-    sub.add_parser("check", help="validate the graph and its size caps").set_defaults(fn=cmd_check)
+    s = sub.add_parser("check", help="validate the graph, size caps, and optional executable rule checks")
+    s.add_argument("--rules", "--invariants", dest="rules", action="store_true",
+                   help="execute all [check: ...] commands attached to invariants and bans")
+    s.add_argument("--node", help="with --rules, limit to this node and its ancestors")
+    s.set_defaults(fn=cmd_check)
 
     s = sub.add_parser("node", help="add, rename or retire a node of the abstraction")
     node_sub = s.add_subparsers(dest="node_command")
@@ -445,7 +514,26 @@ def build_parser() -> argparse.ArgumentParser:
     s.add_argument("text", help="the approach never to take again")
     s.add_argument("--reason")
     s.add_argument("--task")
+    s.add_argument("--check", dest="check_cmd", help="optional executable check command enforcing this ban")
     s.set_defaults(fn=cmd_ban)
+
+    s = sub.add_parser("round", help="track time-bound optimization or milestone rounds across existing nodes")
+    round_sub = s.add_subparsers(dest="round_command")
+    a = round_sub.add_parser("start", help="start a new round across existing nodes (no files added to abstraction/)")
+    a.add_argument("id", nargs="?", help="optional short id (e.g. opt2); auto-assigned R1, R2... if omitted")
+    a.add_argument("--title", required=True, help="short title of the round")
+    a.add_argument("--goal", required=True, help="measurable goal or exit criterion")
+    a.add_argument("--node", action="append", help="existing architecture node this round touches; repeat for several")
+    a.set_defaults(fn=cmd_round_start)
+    a = round_sub.add_parser("close", help="close the active round with its measured result")
+    a.add_argument("id", nargs="?", help="round id (default: the active round)")
+    a.add_argument("--result", help="the measured outcome of the round")
+    a.add_argument("--abandon", action="store_true", help="abandon the round even if open tasks remain")
+    a.set_defaults(fn=cmd_round_close)
+    round_sub.add_parser("list", help="list all rounds").set_defaults(fn=cmd_round_list)
+    a = round_sub.add_parser("show", help="show one round and its tasks")
+    a.add_argument("id", nargs="?", help="round id (default: the active round)")
+    a.set_defaults(fn=cmd_round_show)
 
     s = sub.add_parser("task", help="plan, start, close and decide tasks")
     task_sub = s.add_subparsers(dest="task_command")
@@ -456,6 +544,7 @@ def build_parser() -> argparse.ArgumentParser:
     a.add_argument("--check", required=True, help="how the task is verified")
     a.add_argument("--check-cmd", help="exact command that runs the check; each run counts as a trial")
     a.add_argument("--major", action="store_true", help="require three independent review passes before closing")
+    a.add_argument("--round", dest="round_id", help="round id to attach to (default: active round; 'none' to detach)")
     _add_budget(a)
     a.set_defaults(fn=cmd_task_add)
 
@@ -466,6 +555,7 @@ def build_parser() -> argparse.ArgumentParser:
     a.add_argument("--check")
     a.add_argument("--check-cmd")
     a.add_argument("--major", action="store_true", help="require three independent review passes before closing")
+    a.add_argument("--round", dest="round_id", help="round id to attach to (default: active round; 'none' to detach)")
     _add_budget(a)
     a.set_defaults(fn=cmd_task_start)
 

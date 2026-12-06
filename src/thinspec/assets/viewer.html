@@ -147,6 +147,12 @@ code { font-family: var(--mono); font-size: 0.86em; color: var(--accent); backgr
 .recheck-box .cmd { border: 1px solid var(--line); border-radius: 2px; background: none; padding: 2px 8px; color: var(--muted); cursor: copy;
   font: 400 11px var(--mono); letter-spacing: 0.06em; text-transform: uppercase; transition: color 150ms ease, border-color 150ms ease; }
 .recheck-box .cmd:hover { color: var(--accent); border-color: var(--accent); }
+.round-bar { display: flex; flex-wrap: wrap; gap: 6px 16px; align-items: baseline; color: var(--fg-2); font-size: 14px; }
+.round-bar .rid { font: 400 11px var(--mono); letter-spacing: 0.08em; text-transform: uppercase; color: var(--accent); }
+.round-bar .rgoal { color: var(--muted); font-size: 13px; }
+.round-bar .rfocus { display: inline-flex; flex-wrap: wrap; gap: 6px 12px; font-size: 13px; }
+.round-bar .rprog { font: 400 11px var(--mono); color: var(--muted); letter-spacing: 0.05em; }
+.rule-chk { margin-left: 8px; font: 400 11.5px var(--mono); color: var(--accent); background: var(--accent-wash); border-radius: 2px; padding: 1px 6px; }
 .linkish { background: none; border: 0; padding: 0; cursor: pointer; text-align: left; color: inherit; text-decoration: underline; text-decoration-color: var(--line); text-underline-offset: 3px; }
 .linkish:hover { color: var(--accent); text-decoration-color: var(--accent-dim); }
 
@@ -981,14 +987,27 @@ function parseProblem(p) {
 }
 // What waits on the person, as two short rows: paused tasks, one line each, and the nodes owed a re-read.
 function notes() {
+  const activeRounds = (DATA.rounds || []).filter((r) => r.status === "active");
   const waiting = DATA.tasks.filter((x) => x.status === "blocked");
   const nodesOwed = [], other = [];
   for (const p of DATA.problems) {
     const parsed = parseProblem(p);
     if (parsed) nodesOwed.push(parsed); else other.push(p);
   }
-  if (!waiting.length && !nodesOwed.length && !other.length) return null;
+  if (!activeRounds.length && !waiting.length && !nodesOwed.length && !other.length) return null;
   const rows = [];
+  if (activeRounds.length) {
+    const r = activeRounds[activeRounds.length - 1];
+    rows.push(h("div", { class: "row inbox" }, cap2("Round · " + r.id),
+      h("div", { class: "body round-bar" },
+        h("span", { class: "rid" }, r.title),
+        r.goal ? h("span", { class: "rgoal" }, "Goal: " + r.goal) : null,
+        r.nodes && r.nodes.length ? h("span", { class: "rfocus" }, r.nodes.map((nid) => {
+          const target = nodeById(nid);
+          return target ? h("button", { class: "linkish", onclick: () => select("node", nid) }, splitOrd(target.title).rest) : h("span", {}, nid);
+        })) : null,
+        h("span", { class: "rprog" }, r.done + "/" + r.total + " tasks done"))));
+  }
   if (waiting.length) rows.push(h("div", { class: "row inbox" }, cap2("Your call · " + waiting.length),
     h("div", { class: "body asks" }, waiting.map((t) => {
       const p = nodeById(t.parent), cmd = "thinspec task decide " + t.id + " extend|step-back|ban";
@@ -1062,8 +1081,14 @@ function nodeDetail(n) {
       x.verifyCmd ? h("button", { class: "cmd", type: "button", "data-tip": "Copy: " + x.verifyCmd, onclick: (e) => copyText(x.verifyCmd, e.currentTarget) }, "copy verify cmd") : null)))) : null,
     n.summary ? storyRows(n.summary) : null,
     digestRows.length ? row("Digest", h("ul", { class: "digest-list" }, digestRows.map((d) => h("li", {}, h("span", { class: "tag" }, d.tag), h("span", {}, d.line))))) : null,
-    row("Invariants", n.invariants.length ? h("ul", { class: "list" }, n.invariants.map((t) => h("li", {}, t))) : none()),
-    row("Bans", n.bans.length ? h("ul", { class: "list bans" }, n.bans.map((t) => h("li", {}, t))) : none()),
+    row("Invariants", n.invariants.length ? h("ul", { class: "list" }, n.invariants.map((t) => {
+      const hit = (n.invariant_checks || []).find((c) => c.rule === t);
+      return h("li", {}, t, hit ? h("span", { class: "rule-chk", "data-tip": "Executable invariant check" }, hit.cmd) : null);
+    })) : none()),
+    row("Bans", n.bans.length ? h("ul", { class: "list bans" }, n.bans.map((t) => {
+      const hit = (n.ban_checks || []).find((c) => c.rule === t);
+      return h("li", {}, t, hit ? h("span", { class: "rule-chk", "data-tip": "Executable ban check" }, hit.cmd) : null);
+    })) : none()),
     row("Tasks", ts.length ? ts.map((t) => h("button", { class: "task", onclick: () => select("task", t.id) },
       sq(t.status), h("span", { class: "t" }, t.title), h("span", { class: "u" }, STATUS[t.status] + " · " + usageText(t)))) : none()),
     row("History", revs.length ? revs.map((r) => {

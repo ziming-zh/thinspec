@@ -12,7 +12,7 @@ from typing import Dict, List, Optional
 
 from . import ThinSpecError, store
 from .config import STATE_DIR, find_root, load_config
-from .ledger import (DIGEST_CHARS, DIGEST_LINES, DIGEST_SECTIONS, MAJOR_REVIEW_PASSES, METRICS, OPEN, Ledger, Session, State, Task, _budget,
+from .ledger import (DIGEST_CHARS, DIGEST_LINES, DIGEST_SECTIONS, MAJOR_REVIEW_PASSES, METRICS, OPEN, Ledger, Round, Session, State, Task, _budget,
                      iso, norm_cmd, parse_iso, replay)
 
 UNITS = {"minutes": "min", "trials": "trials", "patches": "patches", "lines": "lines"}
@@ -281,8 +281,24 @@ class Repo:
 
     # ---- tasks ---------------------------------------------------------
 
+    def _resolve_round(self, state: State, round_id: Optional[str]) -> Optional[str]:
+        """Resolve which active round a new task belongs to (auto-attaches to the active round)."""
+        if round_id is not None:
+            rid = round_id.strip()
+            if not rid or rid.lower() == "none":
+                return None
+            rnd = state.rounds.get(rid)
+            if rnd is None:
+                raise ThinSpecError("No round '%s'." % rid)
+            if not rnd.is_active:
+                raise ThinSpecError("Round '%s' is %s; tasks can only attach to an active round." % (rid, rnd.status))
+            return rid
+        active = state.active_rounds()
+        return active[-1].id if active else None
+
     def plan_task(self, parent: str, title: str, check: str, check_cmd: Optional[str] = None,
-                  budget: Optional[dict] = None, set_by: str = "user", major: bool = False) -> str:
+                  budget: Optional[dict] = None, set_by: str = "user", major: bool = False,
+                  round_id: Optional[str] = None) -> str:
         """Record a leaf task under a design. With a check it is ready to delegate."""
         self.node(parent)
         title = " ".join((title or "").split())
@@ -298,6 +314,8 @@ class Repo:
         self._sign()
 
         def build(events):
+            state = replay(events)
+            rid = self._resolve_round(state, round_id)
             tid = "T%d" % (sum(1 for e in events if e.get("ev") == "task_planned") + 1)
             made.append(tid)
             ev = {"ev": "task_planned", "task": tid, "parent": parent, "title": title, "check": check}
@@ -305,6 +323,8 @@ class Repo:
                 ev["check_cmd"] = " ".join(check_cmd.split())
             if major:
                 ev["major"] = True
+            if rid:
+                ev["round"] = rid
             if _budget(budget):
                 ev["budget"] = _budget(budget)
                 ev["set_by"] = set_by
@@ -319,7 +339,7 @@ class Repo:
                    title: Optional[str] = None, check: Optional[str] = None,
                    check_cmd: Optional[str] = None, budget: Optional[dict] = None,
                    set_by: str = "agent", guess: bool = False, review_check: bool = False,
-                   major: bool = False) -> Task:
+                   major: bool = False, round_id: Optional[str] = None) -> Task:
         """Start a planned task, or plan and start a new one. A budget is mandatory.
 
         Naming a task that is already open joins it: the acting session works on it
@@ -333,7 +353,7 @@ class Repo:
                 raise ThinSpecError("Name the planned task to start, or give parent, title and check for a new one.")
             if not _budget(budget):
                 raise ThinSpecError("A task needs a budget before it starts: %s." % BUDGET_ASK)
-            task_id = self.plan_task(parent, title or "", check or "", check_cmd)
+            task_id = self.plan_task(parent, title or "", check or "", check_cmd, round_id=round_id)
         task = self.task(task_id)
         if task.status != "planned":
             raise ThinSpecError("Task %s is already %s." % (task_id, task.status))
@@ -503,10 +523,52 @@ class Repo:
 
     # ---- what earlier work proved: its checks are run again before a task closes ----
 
+    @staticmethod
+    def _is_strict_check(check: dict) -> bool:
+        """Checks that require exact command match, fresh pass on task.last_edit, and cannot be dropped."""
+        return bool(check.get("comparison") or check.get("rule_kind"))
+
+    def rule_checks(self, node_id: Optional[str] = None,
+                    nodes: Optional[Dict[str, store.Node]] = None) -> List[dict]:
+        """Executable invariant and ban checks along `node_id`'s ancestor chain, or across the whole tree."""
+        nodes = self.nodes() if nodes is None else nodes
+        seq = store.chain(nodes, node_id) if node_id else [n for n, _ in store.walk(nodes)]
+        out: List[dict] = []
+        for n in seq:
+            for rule, cmd in n.invariant_checks:
+                out.append({"cmd": cmd, "rule_kind": "invariant", "node": n.id, "rule": rule})
+            for rule, cmd in n.ban_checks:
+                out.append({"cmd": cmd, "rule_kind": "ban", "node": n.id, "rule": rule})
+        return out
+
+    def run_rule_checks(self, node_id: Optional[str] = None,
+                        timeout: Optional[float] = None) -> List[dict]:
+        """Execute every declared invariant/ban check in the tree (or along `node_id`'s chain)."""
+        checks = self.rule_checks(node_id)
+        cache: Dict[str, subprocess.CompletedProcess] = {}
+        results: List[dict] = []
+        for c in checks:
+            key = norm_cmd(c["cmd"])
+            if key not in cache:
+                cache[key] = subprocess.run(
+                    c["cmd"], shell=True, cwd=str(self.root),
+                    capture_output=True, text=True, timeout=timeout,
+                )
+            proc = cache[key]
+            results.append({
+                **c,
+                "passed": proc.returncode == 0,
+                "returncode": proc.returncode,
+                "stdout": proc.stdout,
+                "stderr": proc.stderr,
+            })
+        return results
+
     def kept_checks(self, task: Task, state: Optional[State] = None,
                     nodes: Optional[Dict[str, store.Node]] = None) -> List[dict]:
-        """Retained command checks under this design, plus its configured old/new comparison."""
+        """Retained command checks under this design, executable ancestor rules, and old/new comparison."""
         state = self.state() if state is None else state
+        nodes = self.nodes() if nodes is None else nodes
         own = norm_cmd(task.check_cmd)
         out: Dict[str, dict] = {}
         for t in state.tasks.values():
@@ -515,6 +577,8 @@ class Repo:
             cmd = norm_cmd(t.check_cmd)
             if cmd and cmd != own:
                 out[cmd] = {"cmd": cmd, "task": t.id, "title": t.title}
+        for rc in self.rule_checks(task.parent, nodes):
+            out[norm_cmd(rc["cmd"])] = rc
         comparison = (self.implementation(task.parent, nodes)["comparison"] or "").strip()
         if comparison:
             out[norm_cmd(comparison)] = {"cmd": comparison, "comparison": True}
@@ -523,20 +587,20 @@ class Repo:
     @staticmethod
     def check_passed(task: Task, check: dict) -> bool:
         run = task.check_runs.get(norm_cmd(check["cmd"]), {})
-        current_comparison = run.get("command") == check["cmd"] and run.get("edit") == task.last_edit
-        return run.get("passed") is True and (not check.get("comparison") or current_comparison)
+        current = run.get("command") == check["cmd"] and run.get("edit") == task.last_edit
+        return run.get("passed") is True and (not Repo._is_strict_check(check) or current)
 
     def owed_checks(self, task: Task, state: Optional[State] = None, dropped=()) -> List[dict]:
         """The kept checks this task has not passed again: never run since it started, or failed last."""
         dropped = {norm_cmd(c) for c in dropped} | set(task.dropped)
         return [check for check in self.kept_checks(task, state)
-                if (check.get("comparison") or check["cmd"] not in dropped) and not self.check_passed(task, check)]
+                if (self._is_strict_check(check) or check["cmd"] not in dropped) and not self.check_passed(task, check)]
 
     def kept_check_matching(self, task: Task, cmd: str, state: Optional[State] = None) -> Optional[str]:
         """The kept check a shell command runs, if it runs one."""
         ran = norm_cmd(cmd)
         for k in self.kept_checks(task, state):
-            matches = k["cmd"] == (cmd or "").strip() if k.get("comparison") else k["cmd"] in ran
+            matches = k["cmd"] == (cmd or "").strip() if self._is_strict_check(k) else k["cmd"] in ran
             if matches:
                 return k["cmd"]
         return None
@@ -570,14 +634,24 @@ class Repo:
             self.record_trial(task_id, None, cmd, passed)
         return proc
 
+    @staticmethod
+    def _check_label(k: dict) -> str:
+        if k.get("comparison"):
+            return "old/new comparison"
+        if k.get("rule_kind") == "invariant":
+            return "invariant of '%s': %s" % (k["node"], k["rule"])
+        if k.get("rule_kind") == "ban":
+            return "ban on '%s': %s" % (k["node"], k["rule"])
+        return "passed by %s \"%s\"" % (k["task"], k["title"])
+
     def owed_text(self, task: Task, owed: List[dict]) -> str:
         return (
-            "Run the required comparisons and earlier checks under '%s' before closing %s. The hooks record "
+            "Run the required checks under '%s' before closing %s. The hooks record "
             "the run. Without hooks use `thinspec run %s -- '<command>'`:\n%s\n"
-            "An earlier check can be dropped with the reason it no longer applies (task_done's `dropped`)."
+            "An earlier task check can be dropped with the reason it no longer applies (task_done's `dropped`). "
+            "Invariant, ban and comparison checks cannot be dropped: revise the node if a rule changed."
             % (task.parent, task.id, task.id,
-               "\n".join("  `%s` (%s)" % (k["cmd"], "old/new comparison" if k.get("comparison") else
-                         "passed by %s \"%s\"" % (k["task"], k["title"])) for k in owed))
+               "\n".join("  `%s` (%s)" % (k["cmd"], self._check_label(k)) for k in owed))
         )
 
     def done_task(self, task_id: str, result: str = "", dropped: Optional[Dict[str, str]] = None) -> Task:
@@ -595,10 +669,15 @@ class Repo:
             if task.major and (task.review_passes < MAJOR_REVIEW_PASSES or any(r["verdict"] != "pass" for r in task.reviews.values())):
                 raise ThinSpecError("%s needs %d independent review passes and resolution of any requested changes. "
                                     "%d passed on the current edits." % (task_id, MAJOR_REVIEW_PASSES, task.review_passes))
-            kept = {k["cmd"] for k in self.kept_checks(task, state) if not k.get("comparison")}
+            all_kept = self.kept_checks(task, state)
+            strict = {k["cmd"] for k in all_kept if self._is_strict_check(k)}
+            kept = {k["cmd"] for k in all_kept if not self._is_strict_check(k)}
             drop = {}
             for cmd, why in (dropped or {}).items():
                 cmd, why = norm_cmd(cmd), " ".join(str(why or "").split())
+                if cmd in strict:
+                    raise ThinSpecError("`%s` is a required invariant, ban or comparison check under '%s' and cannot be dropped."
+                                        % (cmd, task.parent))
                 if cmd not in kept:
                     raise ThinSpecError("`%s` is not a check earlier work under '%s' passed, so there is nothing to drop."
                                         % (cmd, task.parent))
@@ -668,14 +747,147 @@ class Repo:
                    "kind": self.node(node_id).kind})
         return path
 
-    def add_ban(self, node_id: str, text: str, reason: str = "", task: Optional[str] = None) -> None:
+    def add_ban(self, node_id: str, text: str, reason: str = "", task: Optional[str] = None,
+                check_cmd: Optional[str] = None) -> None:
         node = self.node(node_id)
         text = " ".join((text or "").split())
         if not text:
             raise ThinSpecError("Say what is banned.")
         line = "%s — %s" % (text, " ".join(reason.split())) if reason.strip() else text
-        store.add_ban(node, line)
-        self._log({"ev": "ban_added", "node": node_id, "text": text, "reason": reason, "task": task})
+        cmd = " ".join((check_cmd or "").split()) or None
+        store.add_ban(node, line, check_cmd=cmd)
+        ev = {"ev": "ban_added", "node": node_id, "text": text, "reason": reason, "task": task}
+        if cmd:
+            ev["check_cmd"] = cmd
+        self._log(ev)
+
+    # ---- rounds: time-bound pushes across existing nodes ---------------
+
+    def round(self, round_id: str) -> Round:
+        st = self.state()
+        if round_id not in st.rounds:
+            raise ThinSpecError("No round '%s'." % round_id)
+        return st.rounds[round_id]
+
+    def start_round(self, round_id: Optional[str] = None, title: str = "", goal: str = "",
+                    nodes: Optional[List[str]] = None) -> Round:
+        """Start a time-bound optimization or milestone round referencing existing architecture nodes."""
+        title = " ".join((title or "").split())
+        goal = " ".join((goal or "").split())
+        if not title:
+            raise ThinSpecError("A round needs a title.")
+        if not goal:
+            raise ThinSpecError("A round needs a measurable goal.")
+        known = self.nodes()
+        focus: List[str] = []
+        for nid in (nodes or []):
+            nid = str(nid).strip()
+            if not nid:
+                continue
+            if nid not in known:
+                raise ThinSpecError(
+                    "Round focus node '%s' does not exist in %s/. Nodes: %s."
+                    % (nid, self.cfg["abstraction_dir"], ", ".join(known) or "(none)")
+                )
+            if nid not in focus:
+                focus.append(nid)
+        if round_id is not None and round_id.strip():
+            store.check_id(round_id.strip())
+            wanted_id: Optional[str] = round_id.strip()
+        else:
+            wanted_id = None
+        made: List[str] = []
+        self._sign()
+
+        def build(events):
+            st = replay(events)
+            active = st.active_rounds()
+            if active:
+                raise ThinSpecError(
+                    "Round '%s' (\"%s\") is already active. Close it first (`thinspec round close %s --result \"...\"`) "
+                    "before starting a new round." % (active[-1].id, active[-1].title, active[-1].id)
+                )
+            rid = wanted_id or ("R%d" % (len(st.rounds) + 1))
+            if rid in st.rounds:
+                raise ThinSpecError("A round with id '%s' already exists." % rid)
+            made.append(rid)
+            ev = {"ev": "round_started", "round": rid, "title": title, "goal": goal, "nodes": focus}
+            if self.actor:
+                ev["session"] = self.actor
+            return [ev]
+
+        self.ledger.append_with(build)
+        return self.round(made[0])
+
+    def close_round(self, round_id: Optional[str] = None, result: str = "", abandon: bool = False) -> Round:
+        """Close the active round with its measured outcome (or abandon it)."""
+        result = " ".join((result or "").split())
+        session = self._sign()
+        closed: List[str] = []
+
+        def build(events):
+            st = replay(events)
+            rid = (round_id or "").strip()
+            if not rid:
+                active = st.active_rounds()
+                if not active:
+                    raise ThinSpecError("No active round to close.")
+                rid = active[-1].id
+            rnd = st.rounds.get(rid)
+            if rnd is None:
+                raise ThinSpecError("No round '%s'." % rid)
+            if not rnd.is_active:
+                raise ThinSpecError("Round '%s' is already %s." % (rid, rnd.status))
+            open_in_round = [t for t in st.tasks_in_round(rid) if t.is_open]
+            if open_in_round and not abandon:
+                raise ThinSpecError(
+                    "Round '%s' still has open tasks (%s). Close or decide them first, or close with --abandon."
+                    % (rid, ", ".join(t.id for t in open_in_round))
+                )
+            if not abandon and not result:
+                raise ThinSpecError("Closing round '%s' needs the measured result (`--result`)." % rid)
+            closed.append(rid)
+            ev = {"ev": "round_closed", "round": rid, "result": result, "abandoned": bool(abandon)}
+            if session:
+                ev["session"] = session
+            return [ev]
+
+        self.ledger.append_with(build)
+        return self.round(closed[0])
+
+    def _active_round_banner(self, state: State) -> Optional[str]:
+        active = state.active_rounds()
+        if not active:
+            return None
+        rnd = active[-1]
+        ts = state.tasks_in_round(rnd.id)
+        done = sum(1 for t in ts if t.status == "done")
+        focus = "  focus: %s" % ", ".join(rnd.nodes) if rnd.nodes else ""
+        return "Active round: %s \"%s\" — goal: %s%s (%d/%d tasks done)" % (
+            rnd.id, rnd.title, rnd.goal, focus, done, len(ts))
+
+    def round_detail_text(self, rnd: Round, state: Optional[State] = None) -> str:
+        state = self.state() if state is None else state
+        ts = state.tasks_in_round(rnd.id)
+        lines = [
+            "%s  %s  \"%s\"" % (rnd.id, rnd.status, rnd.title),
+            "  goal:  %s" % rnd.goal,
+        ]
+        if rnd.nodes:
+            lines.append("  focus: %s" % ", ".join(rnd.nodes))
+        if rnd.started:
+            lines.append("  started: %s" % rnd.started)
+        if rnd.ended:
+            lines.append("  ended:   %s" % rnd.ended)
+        if rnd.result:
+            lines.append("  result:  %s" % rnd.result)
+        if ts:
+            lines.append("  tasks (%d):" % len(ts))
+            lines += ["    %s  %-10s  under %-18s  \"%s\"  [%s]" % (t.id, t.status, t.parent, t.title, fmt_usage(t))
+                      for t in ts]
+        else:
+            lines.append("  tasks: (none yet)")
+        return "\n".join(lines)
 
     def digest(self, node_id: str, **sections) -> Dict[str, List[str]]:
         """Rewrite sections of a node's digest: the few lines a person reads in place of its tasks.
@@ -957,18 +1169,25 @@ class Repo:
         lines = [
             "ThinSpec · %s" % self.root.name,
             abstraction_line(size),
-            "",
         ]
+        banner = self._active_round_banner(state)
+        if banner:
+            lines.append(banner)
+        lines.append("")
 
         def walk(node: store.Node, depth: int) -> None:
             pad = "  " * depth
             h = health[node.id]
             flag = "" if h["level"] in ("ok", "idle") else "  [%s: %s]" % (h["level"].replace("_", " "), h["reason"])
             lines.append("%s%s  \"%s\"%s  v%d%s" % (pad, node.id, node.title, kind_mark(node), node.version, flag))
+            inv_cmds = dict(node.invariant_checks)
+            ban_cmds = dict(node.ban_checks)
             for inv in ([] if brief else node.invariants):
-                lines.append("%s  invariant: %s" % (pad, inv))
+                chk = "  [check: %s]" % inv_cmds[inv] if inv in inv_cmds else ""
+                lines.append("%s  invariant: %s%s" % (pad, inv, chk))
             for ban in node.bans:
-                lines.append("%s  banned: %s" % (pad, ban))
+                chk = "  [check: %s]" % ban_cmds[ban] if ban in ban_cmds else ""
+                lines.append("%s  banned: %s%s" % (pad, ban, chk))
             for child in store.children(nodes, node.id):
                 walk(child, depth + 1)
 
@@ -1043,7 +1262,11 @@ class Repo:
         for root in store.roots(nodes):
             walk(root, "", "")
         width = min(max([len(r[0]) for r in rows] or [0]), 56)
-        lines = ["%s · %s" % (self.root.name, abstraction_line(size)[0].lower() + abstraction_line(size)[1:]), ""]
+        lines = ["%s · %s" % (self.root.name, abstraction_line(size)[0].lower() + abstraction_line(size)[1:])]
+        banner = self._active_round_banner(state)
+        if banner:
+            lines.append(banner)
+        lines.append("")
         for label, version, level, extra in rows:
             if len(label) > width:
                 label = label[: width - 1] + "…"
@@ -1085,8 +1308,17 @@ class Repo:
             lines.append("%s  \"%s\"%s  v%d" % (n.id, n.title, kind_mark(n), n.version))
             if n.summary:
                 lines.append("  %s" % n.summary)
-            lines += ["  invariant: %s" % i for i in n.invariants]
-            lines += ["  banned (never take this path again): %s" % b for b in n.bans]
+            inv_cmds = dict(n.invariant_checks)
+            ban_cmds = dict(n.ban_checks)
+            lines += [
+                "  invariant: %s%s" % (i, "  [check: %s]" % inv_cmds[i] if i in inv_cmds else "")
+                for i in n.invariants
+            ]
+            lines += [
+                "  banned (never take this path again): %s%s"
+                % (b, "  [check: %s]" % ban_cmds[b] if b in ban_cmds else "")
+                for b in n.bans
+            ]
         revisions = [e for e in state.timeline if e.get("ev") == "node_revised" and e.get("node") == node_id]
         if revisions:
             lines += ["", "Why '%s' was revised:" % node_id]
@@ -1106,8 +1338,10 @@ class Repo:
         lines = [
             "%s  %s  \"%s\"" % (task.id, task.status, task.title),
             "  under: %s" % task.parent,
-            "  check: %s" % task.check,
         ]
+        if task.round:
+            lines.append("  round: %s" % task.round)
+        lines.append("  check: %s" % task.check)
         for i, m in enumerate(task.metrics, 1):
             lines.append("  metric %d added: %s%s" % (i, m["text"], " (the agent's own)" if m.get("own") else ""))
         if task.check_review_pending:

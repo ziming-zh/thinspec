@@ -38,6 +38,7 @@ from . import ThinSpecError
 
 SECTION_RE = re.compile(r"^##\s+(.*?)\s*$")
 ID_RE = re.compile(r"^[A-Za-z0-9][A-Za-z0-9_.-]*$")
+RULE_CHECK_RE = re.compile(r"\s*\[check:\s*(`[^`]+`|[^\]]+?)\s*\]\s*$")
 KINDS = ("core", "design", "component")
 INVARIANT_NAMES = {"invariants", "invariant"}
 BAN_NAMES = {"bans", "ban", "ban list", "banned"}
@@ -54,11 +55,28 @@ class Node:
     summary: str
     invariants: List[str] = field(default_factory=list)
     bans: List[str] = field(default_factory=list)
+    invariant_checks: List[Tuple[str, str]] = field(default_factory=list)  # (rule_text, exact_cmd)
+    ban_checks: List[Tuple[str, str]] = field(default_factory=list)        # (rule_text, exact_cmd)
     path: Optional[Path] = None
     lines: int = 0  # non-empty body lines: what a human has to read
     order: Optional[int] = None  # its place among the nodes beside it, when the person gave one
     module: Optional[str] = None  # repo-relative implementation boundary
     comparison: Optional[str] = None  # command that compares the old and new implementations
+
+
+def split_rule_check(text: str) -> Tuple[str, Optional[str]]:
+    """Separate an optional trailing `[check: <cmd>]` from an invariant or ban bullet."""
+    m = RULE_CHECK_RE.search(text)
+    if not m:
+        return text, None
+    raw = m.group(1).strip()
+    if len(raw) >= 2 and raw[0] == "`" and raw[-1] == "`":
+        raw = raw[1:-1].strip()
+    cmd = " ".join(raw.split())
+    if not cmd:
+        return text, None
+    rule = text[: m.start()].strip() or text
+    return rule, cmd
 
 
 def _split(text: str) -> Tuple[Dict[str, str], List[str]]:
@@ -111,12 +129,22 @@ def parse_node(text: str, fallback_id: str = "node", path: Optional[Path] = None
             summary_lines.append(line)
     invariants: List[str] = []
     bans: List[str] = []
+    invariant_checks: List[Tuple[str, str]] = []
+    ban_checks: List[Tuple[str, str]] = []
     # Any other section is not part of the spec: an old `## Proposed` list is left unread.
     for name, content in sections:
         if name in INVARIANT_NAMES:
-            invariants += _bullets(content)
+            for item in _bullets(content):
+                rule, cmd = split_rule_check(item)
+                invariants.append(rule)
+                if cmd:
+                    invariant_checks.append((rule, cmd))
         elif name in BAN_NAMES:
-            bans += _bullets(content)
+            for item in _bullets(content):
+                rule, cmd = split_rule_check(item)
+                bans.append(rule)
+                if cmd:
+                    ban_checks.append((rule, cmd))
     parent = meta.get("parent") or None
     if parent in ("null", "none", "None", "~"):
         parent = None
@@ -134,6 +162,8 @@ def parse_node(text: str, fallback_id: str = "node", path: Optional[Path] = None
         summary=" ".join(s.strip() for s in summary_lines if s.strip()),
         invariants=invariants,
         bans=bans,
+        invariant_checks=invariant_checks,
+        ban_checks=ban_checks,
         path=path,
         lines=sum(1 for s in body if s.strip()),
         order=int(meta["order"]) if (meta.get("order") or "").strip().lstrip("-").isdigit() else None,
@@ -221,6 +251,13 @@ def problems(abs_dir: Path, cfg: dict) -> List[str]:
                     "are modules of the code, not components of the design. Group them under fewer designs, or make some of them "
                     "tasks under a design." % (n.id, under, plural, cap)
                 )
+    max_nodes = cfg.get("max_nodes")
+    if max_nodes and len(nodes) > int(max_nodes):
+        out.append(
+            "Abstraction has %d nodes; the cap is %d. Keep the tree to lasting designs and components; "
+            "track time-bound pushes (such as optimization rounds) with `thinspec round start`, not new nodes."
+            % (len(nodes), int(max_nodes))
+        )
     cap = cfg.get("max_lines_view") or cfg.get("max_lines_total")
     for view in views(nodes):
         if cap and view["lines"] > cap:
@@ -424,10 +461,13 @@ def create_node(abs_dir: Path, node_id: str, title: str, parent: Optional[str],
     return path
 
 
-def add_ban(node: Node, text: str) -> None:
+def add_ban(node: Node, text: str, check_cmd: Optional[str] = None) -> None:
     """Append one bullet to the node's Bans section, creating the section if needed."""
     assert node.path is not None
     text = " ".join(text.split())
+    cmd = " ".join((check_cmd or "").split())
+    if cmd:
+        text = "%s [check: %s]" % (text, cmd)
     lines = node.path.read_text(encoding="utf-8").splitlines()
     start = None
     for i, line in enumerate(lines):

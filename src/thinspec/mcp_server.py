@@ -51,8 +51,11 @@ INSTRUCTIONS = (
     "size the work, start with your best numbers at low confidence and ask the user for theirs without "
     "waiting. When a task goes far past its estimate, stop and let the user decide: extend, step back and "
     "revise the design, or ban the approach. Before implementation, record the check review with task_metric. "
-    "Use the design's configured module and old/new comparison. Mark major features with major=true so three "
-    "independent sessions review the current edits before closure."
+    "Use the design's configured module, old/new comparison, and any `[check: <cmd>]` attached to invariants "
+    "or bans along the ancestor chain (they must pass after the latest edit and cannot be dropped). Track "
+    "time-bound optimization rounds with round_start/round_close across existing nodes instead of adding "
+    "sprint nodes to abstraction/. Mark major features with major=true so three independent sessions review "
+    "the current edits before closure."
 )
 
 
@@ -98,6 +101,7 @@ TOOLS: List[dict] = [
                 "check": _str("How the task is verified: a command, or a measurable criterion."),
                 "check_cmd": _str("Optional exact command that runs the check; each run counts as a trial."),
                 "major": MAJOR,
+                "round": _str("Optional active round id (defaults to active round; 'none' to leave detached)."),
             },
             "required": ["parent", "title", "check"],
         },
@@ -121,6 +125,7 @@ TOOLS: List[dict] = [
                     "check": _str("For a new task: how it is verified."),
                     "check_cmd": _str("Optional exact command that runs the check."),
                     "major": MAJOR,
+                    "round": _str("Optional active round id (defaults to active round; 'none' to leave detached)."),
                     "confidence": {
                         "type": "string", "enum": ["ok", "low"],
                         "description": "low when you cannot size this work from what you know: debugging a "
@@ -260,9 +265,44 @@ TOOLS: List[dict] = [
                 "node": _str("Node id."),
                 "text": _str("The banned approach, in one line."),
                 "reason": _str("Why it is not worth taking again."),
+                "check_cmd": _str("Optional executable check command enforcing this ban."),
             },
             "required": ["node", "text", "reason"],
         },
+    },
+    {
+        "name": "round_start",
+        "description": "Start a time-bound optimization or milestone round across existing architecture nodes "
+                       "(stored in the ledger; adds no files to abstraction/). New tasks attach to the active "
+                       "round automatically while staying under their true architecture parent node.",
+        "inputSchema": {
+            "type": "object",
+            "properties": {
+                "id": _str("Optional short id (e.g. opt2); auto-assigned R1, R2... if omitted."),
+                "title": _str("Short title of the round."),
+                "goal": _str("Measurable target or exit criterion."),
+                "nodes": {"type": "array", "items": {"type": "string"},
+                          "description": "Existing architecture node ids this round focuses on."},
+            },
+            "required": ["title", "goal"],
+        },
+    },
+    {
+        "name": "round_close",
+        "description": "Close the active round with its measured outcome (or abandon it).",
+        "inputSchema": {
+            "type": "object",
+            "properties": {
+                "id": _str("Optional round id (defaults to the active round)."),
+                "result": _str("Measured outcome of the round."),
+                "abandon": {"type": "boolean", "description": "True to abandon even if open tasks remain."},
+            },
+        },
+    },
+    {
+        "name": "round_list",
+        "description": "List all active and historical rounds with their focus nodes and task counts.",
+        "inputSchema": {"type": "object", "properties": {}},
     },
     {
         "name": "node_revise",
@@ -366,9 +406,10 @@ def _panel_result(repo: Repo, opening: bool) -> dict:
         "nodes": [{**{k: n[k] for k in ("id", "title", "kind", "parent", "summary", "invariants", "bans", "health",
                                        "digest", "module", "comparison")},
                    "revision": n["revisions"][-1] if n["revisions"] else None} for n in data["nodes"]],
-        "tasks": [{k: t[k] for k in ("id", "title", "parent", "status", "budget", "actual", "check", "check_cmd", "metrics",
+        "tasks": [{k: t[k] for k in ("id", "title", "parent", "round", "status", "budget", "actual", "check", "check_cmd", "metrics",
                                      "check_review", "required_checks", "review", "files", "failed", "result", "self_reported",
                                      "alarms", "decisions")} for t in data["tasks"]],
+        "rounds": data["rounds"],
         "to_verify": data["to_verify"],
         "spec_warnings": data["spec_warnings"],
         "sessions": [{k: s[k] for k in ("name", "task", "state", "me")} for s in data["sessions"]],
@@ -390,7 +431,7 @@ def call_tool(repo: Repo, name: str, args: dict) -> str:
     if name == "task_plan":
         tid = repo.plan_task(str(args.get("parent") or ""), str(args.get("title") or ""),
                              str(args.get("check") or ""), args.get("check_cmd"), set_by="agent",
-                             major=args.get("major") is True)
+                             major=args.get("major") is True, round_id=args.get("round"))
         return "Planned %s under '%s'. It has a check, so it is ready to delegate." % (tid, args.get("parent"))
     if name == "task_start":
         named = repo.state().tasks.get(str(args.get("task") or ""))
@@ -399,7 +440,7 @@ def call_tool(repo: Repo, name: str, args: dict) -> str:
             task_id=args.get("task") or None, parent=args.get("parent"), title=args.get("title"),
             check=args.get("check"), check_cmd=args.get("check_cmd"),
             budget=_budget_args(args), set_by="agent", guess=(args.get("confidence") == "low"),
-            review_check=True, major=args.get("major") is True,
+            review_check=True, major=args.get("major") is True, round_id=args.get("round"),
         )
         others = repo.others_text(repo.actor) if repo.actor else ""
         ask_metric = check_review_prompt(task) if task.check_review_pending else ""
@@ -486,8 +527,31 @@ def call_tool(repo: Repo, name: str, args: dict) -> str:
             return "Closed %s and added the approach to the ban list of '%s'." % (task.id, task.parent)
         return "Closed %s as abandoned." % task.id
     if name == "ban_add":
-        repo.add_ban(str(args.get("node") or ""), str(args.get("text") or ""), str(args.get("reason") or ""))
+        repo.add_ban(str(args.get("node") or ""), str(args.get("text") or ""),
+                     str(args.get("reason") or ""), check_cmd=args.get("check_cmd"))
         return "Added to the ban list of '%s'." % args.get("node")
+    if name == "round_start":
+        rnd = repo.start_round(
+            round_id=args.get("id") or None,
+            title=str(args.get("title") or ""),
+            goal=str(args.get("goal") or ""),
+            nodes=args.get("nodes") if isinstance(args.get("nodes"), list) else [],
+        )
+        focus = " (focus: %s)" % ", ".join(rnd.nodes) if rnd.nodes else ""
+        return "Started round %s \"%s\"%s. New tasks will link to it automatically while staying under their true architecture parent node." % (
+            rnd.id, rnd.title, focus)
+    if name == "round_close":
+        rnd = repo.close_round(
+            round_id=args.get("id") or None,
+            result=str(args.get("result") or ""),
+            abandon=args.get("abandon") is True,
+        )
+        return "Closed round %s as %s." % (rnd.id, rnd.status)
+    if name == "round_list":
+        state = repo.state()
+        if not state.rounds:
+            return "No rounds yet."
+        return "\n\n".join(repo.round_detail_text(r, state) for r in state.rounds.values())
     if name == "node_revise":
         was = repo.node(str(args.get("node") or "")).version
         new = repo.revise(str(args.get("node") or ""), str(args.get("reason") or ""), decision=args.get("decision") is True)

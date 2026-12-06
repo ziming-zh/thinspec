@@ -45,6 +45,9 @@ DEFAULTS = {
     # A wider layer usually means its nodes are modules of the code, not components of the design,
     # and `thinspec check` says so.
     "max_children": 5,
+    # Optional total node cap across the whole abstraction folder (None = uncapped). When set,
+    # `thinspec check` warns if the tree grows past it and nudges time-bound pushes into Rounds.
+    "max_nodes": None,
     # A Bash command matching any of these counts as one trial of the active
     # task, unless the task names its own check command.
     "trial_patterns": [

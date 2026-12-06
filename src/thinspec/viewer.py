@@ -19,7 +19,7 @@ def _task(t: Task, required: List[dict]) -> dict:
         required = [{"cmd": t.check_runs.get(cmd, {}).get("command", cmd)}
                     for cmd in dict.fromkeys([*t.check_runs, *t.dropped])]
     return {
-        "id": t.id, "title": t.title, "parent": t.parent, "status": t.status,
+        "id": t.id, "title": t.title, "parent": t.parent, "round": t.round, "status": t.status,
         "check": t.check, "check_cmd": t.check_cmd,
         "budget": dict(t.budget), "set_by": t.set_by, "confirmed": t.confirmed, "guess": t.guess,
         "actual": {k: round(v, 1) for k, v in t.actual().items()},
@@ -86,6 +86,13 @@ def _timeline(state: State) -> List[dict]:
             moved = ", its tasks moved to '%s'" % e.get("into") if e.get("into") else ""
             item = {"kind": "edit", "text": "Design '%s' retired%s" % (e.get("node"), moved),
                     "note": e.get("reason") or ""}
+        elif kind == "round_started":
+            item = {"kind": "add", "text": "Round '%s' started: %s" % (e.get("round"), e.get("title") or ""),
+                    "note": e.get("goal") or ""}
+        elif kind == "round_closed":
+            verb = "abandoned" if e.get("abandoned") else "closed"
+            item = {"kind": "done", "text": "Round '%s' %s" % (e.get("round"), verb),
+                    "note": e.get("result") or ""}
         else:
             continue
         item["ts"] = ts
@@ -115,7 +122,10 @@ def build_data(repo: Repo, me: Optional[str] = None) -> dict:
     for n, _depth in store.walk(nodes):  # reading order: a design, then what is under it
         node_rows.append({
             "id": n.id, "title": n.title, "kind": n.kind, "parent": n.parent, "version": n.version,
-            "summary": n.summary, "invariants": n.invariants, "bans": n.bans, "lines": n.lines,
+            "summary": n.summary, "invariants": n.invariants, "bans": n.bans,
+            "invariant_checks": [{"rule": r, "cmd": c} for r, c in n.invariant_checks],
+            "ban_checks": [{"rule": r, "cmd": c} for r, c in n.ban_checks],
+            "lines": n.lines,
             "health": health[n.id],
             **repo.implementation(n.id, nodes),
             "digest": {name: list((state.digest.get(n.id) or {}).get(name, [])) for name in DIGEST_SECTIONS},
@@ -132,6 +142,16 @@ def build_data(repo: Repo, me: Optional[str] = None) -> dict:
     stamps = [int(p.stat().st_mtime) for p in store.node_files(repo.abs_dir)]
     owed = repo.to_verify(nodes, state)
     warnings = store.problems(repo.abs_dir, repo.cfg)
+    round_rows = []
+    for r in state.rounds.values():
+        ts = state.tasks_in_round(r.id)
+        round_rows.append({
+            "id": r.id, "title": r.title, "goal": r.goal, "nodes": list(r.nodes),
+            "status": r.status, "started": r.started, "ended": r.ended, "result": r.result,
+            "tasks": [t.id for t in ts],
+            "done": sum(1 for t in ts if t.status == "done"),
+            "total": len(ts),
+        })
     return {
         "repo": repo.root.name,
         "generated": iso(),
@@ -140,6 +160,7 @@ def build_data(repo: Repo, me: Optional[str] = None) -> dict:
         "cfg": {"alarm_ratio": repo.cfg["alarm_ratio"], "stepback_alarms": repo.cfg["stepback_alarms"]},
         "nodes": node_rows,
         "tasks": [_task(t, repo.kept_checks(t, state, nodes) if t.is_open else []) for t in state.tasks.values()],
+        "rounds": round_rows,
         "sessions": _sessions(repo, state, me),
         "timeline": _timeline(state),
         "untracked": {"patches": state.untracked_patches, "lines": state.untracked_lines},
