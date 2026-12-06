@@ -33,15 +33,19 @@
   --accent-dim: #006d4a;
   --accent-wash: #002923;
   --good: #00da91;
-  --warn: #c58aff;
+  --warn: #f2c230;
+  --warn-fill: #f2c230;
+  --abandon: #b59cff;
+  --tree: #8d969b;
   --bad: #ff6285;
-  --serious: #ff9a62;
+  --serious: #ff7a45;
   --info: #5eb8ff;
   --idle: #5d5e61;
   --sans: -apple-system, BlinkMacSystemFont, "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", "Segoe UI", Roboto, sans-serif;
   --mono: ui-monospace, "SF Mono", SFMono-Regular, Menlo, Consolas, "PingFang SC", monospace;
   --strong: #ffffff;
   --halo: #0b1214;
+  --seg-empty: #2c3236;
   --ground:
     radial-gradient(120% 70% at 85% 0%, rgba(0, 150, 140, 0.16), transparent 60%),
     radial-gradient(90% 60% at 0% 100%, rgba(40, 90, 160, 0.12), transparent 65%),
@@ -63,13 +67,17 @@
   --accent-dim: #2a7458;
   --accent-wash: rgba(0, 140, 100, 0.08);
   --good: #00875f;
-  --warn: #7a2fc4;
+  --warn: #946800;
+  --warn-fill: #e8ad12;
+  --abandon: #7c4ddb;
+  --tree: #a3abaf;
   --bad: #c01f48;
-  --serious: #ad4a12;
+  --serious: #c2410c;
   --info: #1a62bd;
   --idle: #626c71;
   --strong: #000000;
   --halo: #ffffff;
+  --seg-empty: #dde3e1;
   --ground: #ffffff;
   color-scheme: light;
 }
@@ -110,7 +118,7 @@ code { font-family: var(--mono); font-size: 0.86em; color: var(--accent); backgr
 .notes { padding-top: 4px; }
 .notes .row:first-child { border-top: 0; }
 .inbox { padding: 12px 0; }
-.row > .body.asks { max-width: none; display: grid; grid-template-columns: 7px minmax(0, max-content) minmax(0, 260px) auto max-content; gap: 6px 18px; align-items: baseline; justify-content: start; }
+.row > .body.asks { max-width: none; display: grid; grid-template-columns: 7px minmax(0, max-content) minmax(0, 260px) auto max-content max-content; gap: 6px 18px; align-items: baseline; justify-content: start; }
 .ask { display: contents; white-space: nowrap; }
 .ask > * { white-space: nowrap; }
 .ask .sq { transform: translateY(-1px); }
@@ -120,6 +128,7 @@ code { font-family: var(--mono); font-size: 0.86em; color: var(--accent); backgr
 .ask .cmd { justify-self: start; border: 1px solid var(--line); border-radius: 2px; background: none; padding: 2px 8px; color: var(--muted); cursor: copy;
   font: 400 11px var(--mono); letter-spacing: 0.06em; text-transform: uppercase; transition: color 150ms ease, border-color 150ms ease; }
 .ask .cmd:hover { color: var(--warn); border-color: var(--warn); }
+.ask .hint { color: var(--fg-2); font: 400 11px var(--mono); letter-spacing: 0.06em; text-transform: uppercase; }
 .owed { display: flex; flex-wrap: wrap; gap: 4px 22px; }
 .owed .linkish { color: var(--fg-2); font-size: 14px; }
 .owed .other { color: var(--muted); }
@@ -140,8 +149,13 @@ code { font-family: var(--mono); font-size: 0.86em; color: var(--accent); backgr
 .tree .nd:focus-visible .hit { stroke: var(--accent); stroke-width: 1; }
 .tree .hit { fill: transparent; stroke: none; }
 .tree .t1 { font: 500 15.5px var(--sans); fill: var(--fg); }
-.tree .ver { font: 400 12px var(--mono); fill: var(--faint); }
-.tree .ord { font: 400 12px var(--mono); fill: var(--accent-dim); }
+.tree .k-core .t1 { font-weight: 600; }
+.tree .k-component .t1 { font-weight: 400; fill: var(--fg-2); }
+.tree .tick { fill: var(--good); font-weight: 600; }
+.tree .nd.untouched { opacity: 0.4; }
+.tree .lk.untouched { stroke-dasharray: 2 5; opacity: 0.45; }
+.tree .nd.untouched:hover, .tree .nd.untouched:focus-visible { opacity: 1; }
+.tree .ord { font: 400 12px var(--mono); fill: var(--faint); }
 .tree .t2 { font: 400 12px var(--mono); letter-spacing: 0.04em; }
 .tree .halo { paint-order: stroke; stroke: var(--halo); stroke-width: 6px; stroke-linejoin: round; stroke-opacity: 0.85; }
 .tree .dot { stroke-width: 1.5; transition: r 160ms ease; }
@@ -166,7 +180,12 @@ code { font-family: var(--mono); font-size: 0.86em; color: var(--accent); backgr
 .legend { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 22px; padding: 14px 0 12px; border-top: 1px solid var(--hair); }
 .legend .grp { display: inline-flex; align-items: center; gap: 16px; }
 .legend .k { display: inline-flex; align-items: center; gap: 7px; color: var(--fg-2); font: 400 11px var(--mono); letter-spacing: 0.06em; text-transform: uppercase; }
-.legend .dt { width: 7px; height: 7px; }
+.legend .kseg { width: 16px; height: 5px; position: relative; }
+.legend .kover::after { content: ""; position: absolute; right: 0; top: -4px; width: 2px; height: 9px; background: var(--info); }
+.legend .kline { width: 18px; height: 0; border-top: 1.5px solid var(--c); }
+.legend .kline-untouched { border-top-style: dashed; }
+.legend .tickk { color: var(--good); font-weight: 600; }
+.legend .faded { opacity: 0.55; }
 
 /* ---- popover -------------------------------------------------------------- */
 .pop { position: fixed; z-index: 20; width: 330px; padding: 0; border: 1px solid var(--line); border-radius: 2px; background: var(--raise);
@@ -228,8 +247,8 @@ details.old .body p { margin: 2px 0; font-size: 13.5px; color: var(--muted); }
 .task:hover .t { color: var(--accent); }
 .task .u { color: var(--faint); font: 400 11px var(--mono); white-space: nowrap; }
 .sq { display: inline-block; width: 7px; height: 7px; flex: none; background: var(--idle); }
-.st-done { background: var(--good); } .st-active { background: var(--info); } .st-blocked { background: var(--warn); }
-.st-banned { background: var(--bad); } .st-stepped_back { background: var(--serious); } .st-abandoned { background: var(--idle); }
+.st-done { background: var(--good); } .st-active { background: var(--info); } .st-blocked { background: var(--warn-fill); }
+.st-banned { background: var(--bad); } .st-stepped_back { background: var(--serious); } .st-abandoned { background: var(--abandon); }
 .st-planned { background: transparent; box-shadow: inset 0 0 0 1px var(--idle); }
 
 .meters { display: grid; grid-template-columns: 90px minmax(0, 360px); gap: 12px 16px; align-items: center; }
@@ -265,9 +284,10 @@ let DATA = JSON.parse(document.getElementById("data").textContent);
 let selected = null;            // {type: "node"|"task", id}
 const folded = new Set();       // ids of nodes whose children are hidden
 const REDUCED = matchMedia("(prefers-reduced-motion: reduce)").matches;
-const ZMIN = 0.2, ZMAX = 2, ZKEY = "thinspec.zoom";
-let zoom = 1, fitFirst = true;
-try { const z = parseFloat(localStorage.getItem(ZKEY)); if (z >= ZMIN && z <= ZMAX) { zoom = z; fitFirst = false; } } catch (err) { /* no storage here */ }
+// The page opens with the whole tree in view, at the size that fits it best, and keeps fitting
+// it (on a refresh or a resized window) until the person zooms by hand.
+const ZMIN = 0.2, ZMAX = 2, FIT_MAX = 1.25;
+let zoom = 1, autoFit = true;
 
 const ICONS = {
   minus: "M6 12h12", plus: "M12 5v14M5 12h14", fit: "M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5",
@@ -277,28 +297,20 @@ const ICONS = {
 };
 const STATUS = { planned: "Planned", active: "Active", blocked: "Needs your decision", done: "Done", banned: "Banned", stepped_back: "Stepped back", abandoned: "Abandoned" };
 const HEALTH = { ok: "On budget", watch: "Watch", step_back: "Step back", idle: "No work yet" };
-const HCOLOR = { ok: "--good", watch: "--warn", step_back: "--bad", idle: "--idle" };
+const HCOLOR = { ok: "--good", watch: "--warn", step_back: "--serious", idle: "--idle" };
 // Under a node the usual case is quiet: on budget in the dimmed accent, the rest in their own colour.
-const HTREE = { ok: "--accent-dim", watch: "--warn", step_back: "--bad", idle: "--faint" };
-const TCOLOR = { done: "--good", active: "--info", blocked: "--warn", banned: "--bad", stepped_back: "--serious", planned: "--idle", abandoned: "--idle" };
+const HTREE = { ok: "--accent-dim", watch: "--warn", step_back: "--serious", idle: "--faint" };
+const TCOLOR = { done: "--good", active: "--info", blocked: "--warn", banned: "--bad", stepped_back: "--serious", planned: "--idle", abandoned: "--abandon" };
 const UNIT = { trials: "trials", patches: "patches", minutes: "min" };
 const NS = "http://www.w3.org/2000/svg";
 // One colour per top-level branch, from pale mint to deep green; links fade from parent to child.
-// On the light ground the same ramp runs darker, so a pale branch still reads.
-const BRANCHES = {
-  dark: ["#8ff5cf", "#4fe8b0", "#00da91", "#00c584", "#00ad76", "#009468", "#007c5a"],
-  light: ["#14b583", "#0a9f71", "#058b62", "#037855", "#02664a", "#01563f", "#014834"]
-};
-const ROOT_INKS = { dark: "#b7babd", light: "#5d666b" };
 const theme = () => (document.documentElement.dataset.theme === "light" ? "light" : "dark");
-function branchColor(id) {
-  let n = nodeById(id), top = null;
-  while (n && n.parent && nodeById(n.parent)) { top = n; n = nodeById(n.parent); }
-  if (!top) return ROOT_INKS[theme()];
-  const sibs = kidsOf(n.id);
-  const i = Math.max(0, sibs.findIndex((k) => k.id === top.id));
-  const ramp = BRANCHES[theme()];
-  return ramp[Math.round(i * (ramp.length - 1) / Math.max(1, sibs.length - 1))];
+// A link and a dot take the node's stage: green complete, amber waiting for you, blue in progress,
+// grey (and a dashed link) not started.
+const cssVar = (name) => getComputedStyle(document.documentElement).getPropertyValue(name).trim();
+function inkOf(id) {
+  const n = nodeById(id);
+  return cssVar(n ? STAGE_COLOR[stageOf(n)] : "--tree");
 }
 
 function h(tag, attrs, ...kids) {
@@ -339,6 +351,55 @@ const taskById = (id) => DATA.tasks.find((t) => t.id === id);
 const tasksUnder = (id) => DATA.tasks.filter((t) => t.parent === id);
 const kidsOf = (id) => DATA.nodes.filter((n) => n.parent === id);
 const hlevel = (n) => (HEALTH[n.health.level] ? n.health.level : "idle");
+// The tree speaks only when something needs a look: watch and step back are written under a node,
+// on budget is not (it is the usual case, and it says nothing about being done).
+// ---- what the page shows, translated from ThinSpec's states (the engine itself is unchanged) ----
+// A person asks two things of the tree: is anything waiting on me, and how far along is it.
+// Tasks are shown in five kinds, nodes in four; every colour answers one of those two questions.
+const KIND = { planned: "todo", active: "doing", blocked: "waiting", done: "done", banned: "dropped", stepped_back: "dropped", abandoned: "dropped" };
+const KIND_ORDER = ["todo", "doing", "waiting", "done", "dropped"];
+const KIND_COLOR = { todo: "--seg-empty", doing: "--info", waiting: "--warn-fill", done: "--good", dropped: "--bad" };
+const KIND_NAME = { todo: "To do", doing: "In progress", waiting: "Waiting for you", done: "Done", dropped: "Didn't work out" };
+const OPEN = ["planned", "active", "blocked"];
+const taskNum = (t) => parseInt(String(t.id).replace(/\D/g, ""), 10) || 0;
+const taskTime = (t) => t.started || t.created || "";
+// The current version of a node starts when it was last revised to it. Its bar and its progress
+// count only the tasks of that version (and any task still open), as ThinSpec's own health does;
+// what came before is in the node's history.
+function versionStart(n) {
+  const ts = (n.revisions || []).filter((r) => r.to === n.version && r.ts).map((r) => r.ts).sort();
+  return ts[0] || "";
+}
+function currentTasks(n) {
+  const since = versionStart(n);
+  return tasksUnder(n.id)
+    .filter((t) => OPEN.includes(t.status) || !since || taskTime(t) >= since)
+    .sort((a, b) => taskTime(a).localeCompare(taskTime(b)) || taskNum(a) - taskNum(b));
+}
+const subtreeTasks = (id) => tasksUnder(id).concat(...kidsOf(id).map((k) => subtreeTasks(k.id)));
+const currentSubtree = (n) => currentTasks(n).concat(...kidsOf(n.id).map(currentSubtree));
+// Complete: nothing of its own is still open, and every node under it is complete; a node with
+// nothing under it needs a task of its current version done.
+function isComplete(n) {
+  const own = currentTasks(n), kids = kidsOf(n.id);
+  if (own.some((t) => OPEN.includes(t.status))) return false;
+  if (kids.length) return kids.every(isComplete);
+  return own.some((t) => t.status === "done");
+}
+// Not started: in its current version nothing under it has left the plan.
+const isUntouched = (n) => !currentSubtree(n).some((t) => t.status !== "planned");
+const isWaiting = (n) => subtreeTasks(n.id).some((t) => t.status === "blocked");
+// A node's stage, in the order it is decided.
+function stageOf(n) {
+  if (isComplete(n)) return "complete";
+  if (isWaiting(n)) return "waiting";
+  if (isUntouched(n)) return "untouched";
+  return "doing";
+}
+const STAGE_NAME = { complete: "Complete", waiting: "Waiting for you", doing: "In progress", untouched: "Not started" };
+const STAGE_COLOR = { complete: "--good", waiting: "--warn", doing: "--info", untouched: "--faint" };
+// An active task past its estimate is not a state of its own: its segment carries a small mark.
+const overEstimate = (t) => t.status === "active" && ["trials", "patches", "minutes"].some((m) => t.budget[m] > 0 && t.actual[m] >= t.budget[m]);
 function usageText(t) {
   const parts = ["trials", "patches", "minutes"].filter((m) => t.budget[m]).map((m) => num(t.actual[m]) + "/" + num(t.budget[m]) + " " + UNIT[m]);
   return parts.join(" · ") || "no budget";
@@ -422,13 +483,15 @@ function labelOf(n) {
   const fv = "400 " + 12 * k + "px " + MONO;
   const f2 = "400 " + 12 * k + "px " + MONO;
   const { ord, rest } = splitOrd(n.title);
-  const ver = "v" + n.version, vw = measure(ver, fv), ow = ord ? measure(ord, fv) + 8 * k : 0;
-  const title = fitText(rest, f1, LABEL_MAX * k - vw - ow - 8);
-  const ts = tasksUnder(n.id).slice(-6);
-  const status = HEALTH[hlevel(n)].toLowerCase();
-  const sw = measure(status, f2) + status.length * 0.48 * k;
-  const w1 = ow + measure(title, f1) + 7 * k + vw, w2 = sw + (ts.length ? (8 + ts.length * 11) * k : 0);
-  return { title, ord, ver, vw, status, sw, ts, k, w: Math.max(w1, w2) };
+  const ow = ord ? measure(ord, fv) + 8 * k : 0;
+  const done = isComplete(n), cw = done ? measure("✓", f1) + 6 * k : 0;
+  const title = fitText(rest, f1, LABEL_MAX * k - cw - ow);
+  const segs = currentTasks(n);
+  // A bar keeps one segment per task; a long one is squeezed to stay under 160px.
+  const segW = segs.length ? Math.min(18, (160 - 3 * (segs.length - 1)) / segs.length) * k : 0;
+  const barW = segs.length ? segs.length * segW + (segs.length - 1) * 3 * k : 0;
+  const w1 = ow + measure(title, f1) + cw, w2 = barW;
+  return { title, ord, segs, segW, barW, done, k, w: Math.max(w1, w2) };
 }
 function layout() {
   const ids = new Set(DATA.nodes.map((n) => n.id));
@@ -473,24 +536,37 @@ function curve(px, py, cx, cy) {
 }
 
 function nodeEl(r) {
-  const n = r.n, L = r.label, lvl = hlevel(n), color = "var(" + HCOLOR[lvl] + ")", ink = branchColor(n.id);
-  const g = s("g", { class: "nd", "data-id": n.id, tabindex: "0", role: "button", "aria-label": n.title + ", v" + n.version + ", " + HEALTH[lvl] });
+  const n = r.n, L = r.label, lvl = hlevel(n), color = "var(" + HCOLOR[lvl] + ")", ink = inkOf(n.id);
+  const kind = n.kind === "core" ? "core" : n.kind === "component" ? "component" : "design";
+  const stage = stageOf(n);
+  const g = s("g", { class: "nd k-" + kind + (stage === "untouched" ? " untouched" : "") + (L.done ? " complete" : ""), "data-id": n.id, tabindex: "0", role: "button",
+    "aria-label": kindOf(n) + ": " + n.title + ", " + STAGE_NAME[stage] });
   const left = r.open, k = L.k, tx = left ? -14 : 14, anchor = left ? "end" : "start";
   const hx = left ? -L.w - 26 : -12, hw = left ? L.w + 40 : rightOf(r) + 14;
   g.append(s("rect", { class: "hit", x: hx, y: -16 * L.k, width: hw, height: 50 * L.k, rx: 8 }));
   // above the link: title and version; below it: status and the task squares
   const t1 = s("text", { class: "t1 halo", x: tx, y: 5.5 * k, "text-anchor": anchor, style: "font-size:" + 15.5 * k + "px" });
   if (L.ord) t1.append(s("tspan", { class: "ord", style: "font-size:" + 12 * k + "px" }, L.ord));
-  t1.append(s("tspan", { dx: L.ord ? String(8 * k) : null }, L.title), s("tspan", { class: "ver", dx: String(7 * k), style: "font-size:" + 12 * k + "px" }, L.ver));
-  const sqW = L.ts.length ? (8 + L.ts.length * 11) * k : 0;
-  g.append(t1, s("text", { class: "t2 halo", x: left ? tx - sqW : tx, y: 8 + 21 * k, "text-anchor": anchor, fill: "var(" + HTREE[lvl] + ")", style: "font-size:" + 12 * k + "px" }, L.status));
-  const sq0 = left ? tx - sqW + 8 * k : tx + L.sw + 8 * k;
-  L.ts.forEach((t, i) => g.append(s("rect", { x: sq0 + i * 11 * k, y: 8 + 21 * k - 9.5 * k, width: 8 * k, height: 8 * k, rx: 1.5,
-    fill: t.status === "planned" ? "none" : "var(" + TCOLOR[t.status] + ")", stroke: t.status === "planned" ? "var(--idle)" : "none", "stroke-width": 1.3 })));
-  // the dot: a ring for an open branch, filled for a leaf or a folded branch
-  const filled = !r.open;
-  g.append(s("circle", { class: "ring", r: 8.5 }));
-  g.append(s("circle", { class: "dot", r: 4.5, fill: filled ? ink : "var(--bg)", stroke: ink }));
+  t1.append(s("tspan", { dx: L.ord ? String(8 * k) : null }, L.title));
+  if (L.done) t1.append(s("tspan", { class: "tick", dx: String(6 * k) }, "✓"));
+  g.append(t1);
+  // below the link: one segment per task of the current version, oldest first
+  const y2 = 8 + 21 * k, bx = left ? tx - L.barW : tx;
+  L.segs.forEach((t, i) => {
+    const x = bx + i * (L.segW + 3 * k), kindT = KIND[t.status] || "todo";
+    const seg = s("rect", { class: "seg", x, y: y2 - 8 * k, width: L.segW, height: 6 * k, fill: "var(" + KIND_COLOR[kindT] + ")" });
+    seg.append(s("title", {}, t.title + " — " + KIND_NAME[kindT] + (overEstimate(t) ? ", past its estimate" : "")));
+    g.append(seg);
+    // past its estimate but not paused: a short tick above the segment's end
+    if (overEstimate(t)) g.append(s("rect", { class: "over", x: x + L.segW - 2 * k, y: y2 - 12 * k, width: 2 * k, height: 10 * k, fill: "var(--info)" }));
+  });
+  // the dot says what kind of node this is: core a ringed dot, a design a filled dot, a component a hollow one
+  const big = kind === "core" ? 5.5 : kind === "design" ? 4.5 : 3.8;
+  g.append(s("circle", { class: "ring", r: big + 4 }));
+  if (kind === "core") g.append(s("circle", { class: "halo-ring", r: big + 3.5, fill: "none", stroke: ink, "stroke-width": 1 }));
+  // the dot keeps its kind's shape; a node not started yet goes grey (and it and its link fade)
+  const dotInk = ink;
+  g.append(s("circle", { class: "dot", r: big, fill: kind === "component" ? "var(--bg)" : dotInk, stroke: dotInk }));
   if (r.kids && !r.open) g.append(s("text", { class: "more", x: 14 + L.w + 14, y: 4 }, "+" + r.kids));
   g.addEventListener("click", (e) => {
     const t = e.target;
@@ -537,9 +613,9 @@ function drawTree(animate) {
     let grad = null;
     if (par && (to.has(par) || from.has(par))) {
       grad = s("linearGradient", { id: "lg-" + id, gradientUnits: "userSpaceOnUse" },
-        s("stop", { offset: "0", "stop-color": branchColor(par) }), s("stop", { offset: "1", "stop-color": branchColor(id) }));
+        s("stop", { offset: "0", "stop-color": cssVar("--tree") }), s("stop", { offset: "0.35", "stop-color": cssVar("--tree") }), s("stop", { offset: "1", "stop-color": inkOf(id) }));
       defs.append(grad);
-      link = s("path", { class: "lk", "data-id": id, "data-parent": par, stroke: "url(#lg-" + id + ")" }); linkLayer.append(link);
+      link = s("path", { class: "lk" + (nodeById(id) && stageOf(nodeById(id)) === "untouched" ? " untouched" : ""), "data-id": id, "data-parent": par, stroke: "url(#lg-" + id + ")" }); linkLayer.append(link);
     }
     items.push({ id, g, link, grad, par, chan: rec.chan, start, end, leaving, entering: !from.has(id), depth: rec.depth || 0 });
   }
@@ -615,7 +691,7 @@ function showPop(n, g) {
     h("div", { class: "k1 cap" }, h("span", { class: "pt" }, kindOf(n)), h("span", { class: "mono" }, n.id + " · v" + n.version)),
     h("div", { class: "bd" },
       h("h4", {}, n.title),
-      h("span", { class: "st", style: "color:var(" + HCOLOR[lvl] + ")" }, h("i", { style: "background:var(" + HCOLOR[lvl] + ")" }), HEALTH[lvl]),
+      h("span", { class: "st", style: "color:var(" + STAGE_COLOR[stageOf(n)] + ")" }, h("i", { style: "background:var(" + STAGE_COLOR[stageOf(n)] + ")" }), STAGE_NAME[stageOf(n)]),
       n.summary ? h("p", {}, firstPart(n.summary)) : null),
     h("div", { class: "facts" }, h("span", {}, h("b", {}, String(n.invariants.length)), "rules"), h("span", {}, h("b", {}, String(n.bans.length)), "bans"),
       h("span", {}, h("b", {}, String(kids)), "below"), h("span", {}, h("b", {}, String(ts.length)), "tasks")),
@@ -638,7 +714,8 @@ function sizeFrame(frame) {
   frame.style.width = w * zoom + "px"; frame.style.height = ht * zoom + "px";
   box.style.transform = zoom === 1 ? "" : "scale(" + zoom + ")";
 }
-function setZoom(next, ax, ay) {
+function setZoom(next, ax, ay, fitting) {
+  if (!fitting) autoFit = false;
   next = Math.min(ZMAX, Math.max(ZMIN, Math.round(next * 100) / 100));
   const sc = document.querySelector(".canvas"), frame = document.querySelector(".graph-zoom");
   if (!sc || !frame) { zoom = next; return; }
@@ -651,13 +728,14 @@ function setZoom(next, ax, ay) {
   if (zin) zin.disabled = zoom >= ZMAX;
   if (zout) zout.disabled = zoom <= ZMIN;
   hoverOff();
-  try { localStorage.setItem(ZKEY, String(zoom)); } catch (err) { /* no storage here */ }
 }
 function fitZoom() {
   const sc = document.querySelector(".canvas"), frame = document.querySelector(".graph-zoom");
   if (!sc || !frame) return;
   const maxH = parseFloat(getComputedStyle(sc).maxHeight) || sc.clientHeight;
-  setZoom(Math.min(1, (sc.clientWidth - 4) / +frame.dataset.w, (maxH - 4) / +frame.dataset.h));
+  const best = Math.min(FIT_MAX, (sc.clientWidth - 4) / +frame.dataset.w, (maxH - 4) / +frame.dataset.h);
+  setZoom(Math.floor(best * 100) / 100, undefined, undefined, true);
+  autoFit = true;
   sc.scrollLeft = 0; sc.scrollTop = 0;
 }
 
@@ -887,7 +965,9 @@ function notes() {
         h("button", { class: "linkish t", onclick: () => select("task", t.id) }, t.title),
         h("button", { class: "linkish under", onclick: () => select("node", t.parent) }, p ? splitOrd(p.title).rest : t.parent),
         h("span", { class: "u" }, usageText(t)),
-        h("button", { class: "cmd", type: "button", "data-tip": "Copy: " + cmd, onclick: () => copy(cmd) }, "extend · step back · ban"));
+        h("button", { class: "cmd", type: "button", "data-tip": "Copy: " + cmd, onclick: () => copy(cmd) }, "extend · step back · ban"),
+        // ThinSpec suggests stepping back when the tasks under a design keep running far over
+        p && hlevel(p) === "step_back" ? h("span", { class: "hint", "data-tip": cap(p.health.reason) }, "suggests: step back") : h("span", {}));
     }))));
   if (nodesOwed.length || other.length) rows.push(h("div", { class: "row inbox" }, cap2("To re-check · " + (nodesOwed.length + other.length)),
     h("div", { class: "body owed" },
@@ -904,8 +984,8 @@ function stage() {
   const box = h("div", { class: "graph" }); box.append(treeSvg);
   const frame = h("div", { class: "graph-zoom", "data-w": 1, "data-h": 1 }, box);
   const zb = (child, tipText, fn, extra) => h("button", Object.assign({ type: "button", "data-tip": tipText, "aria-label": tipText, onclick: fn }, extra || {}), child);
-  const legendDot = (lvl) => h("span", { class: "k" }, h("span", { class: "dt", style: "background:var(" + HCOLOR[lvl] + ")" }), HEALTH[lvl]);
-  const legendSq = (st) => h("span", { class: "k" }, sq(st), STATUS[st]);
+  const stageKey = (st) => h("span", { class: "k" + (st === "untouched" ? " faded" : "") }, h("span", { class: "kline kline-" + st, style: "--c:var(" + STAGE_COLOR[st] + ")" }), STAGE_NAME[st]);
+  const kindKey = (kd) => h("span", { class: "k" }, h("span", { class: "kseg", style: "background:var(" + KIND_COLOR[kd] + ")" }), KIND_NAME[kd]);
   return h("section", { class: "wrap" },
     h("div", { class: "stage" },
       h("div", { class: "canvas", tabindex: "0", "aria-label": "Design tree. Hover a node for more, click its dot to fold. Drag, scroll sideways or use the arrow keys to pan; + and − to zoom, F to fit." }, frame),
@@ -915,8 +995,9 @@ function stage() {
         zb(icon("plus"), "Zoom in  +", () => setZoom(zoom * 1.25), { "data-z": "in" }),
         zb(icon("fit"), "Fit  F", fitZoom))),
     h("div", { class: "legend" },
-      h("span", { class: "grp" }, cap2("Design"), ["ok", "watch", "step_back", "idle"].map(legendDot)),
-      h("span", { class: "grp" }, cap2("Task"), ["active", "blocked", "planned", "done", "banned", "stepped_back", "abandoned"].map(legendSq))));
+      h("span", { class: "grp" }, cap2("Line"), ["doing", "waiting", "complete", "untouched"].map(stageKey)),
+      h("span", { class: "grp" }, cap2("Task"), KIND_ORDER.map(kindKey),
+        h("span", { class: "k" }, h("span", { class: "kseg kover", style: "background:var(--info)" }), "past estimate"))));
 }
 
 function nodeDetail(n) {
@@ -928,10 +1009,11 @@ function nodeDetail(n) {
       h("div", {},
         h("h2", {}, n.title),
         h("div", { class: "readout" },
-          h("span", { class: "status", style: "color:var(" + HCOLOR[lvl] + ")" }, h("i", { class: lvl === "idle" ? "ring" : null, style: lvl === "idle" ? null : "background:var(" + HCOLOR[lvl] + ")" }), HEALTH[lvl]),
+          h("span", { class: "status", style: "color:var(" + STAGE_COLOR[stageOf(n)] + ")" }, h("i", { class: stageOf(n) === "untouched" ? "ring" : null, style: stageOf(n) === "untouched" ? null : "background:var(" + STAGE_COLOR[stageOf(n)] + ")" }), STAGE_NAME[stageOf(n)]),
           h("span", {}, "ID ", h("b", {}, n.id)), h("span", {}, "Ver ", h("b", {}, "v" + n.version)),
           below ? h("span", {}, "Below ", h("b", {}, String(below))) : null,
-          h("span", { class: "why" }, cap(n.health.reason))))),
+          // ThinSpec's own reading of the effort, only when it has something to say
+          lvl === "watch" || lvl === "step_back" ? h("span", { class: "why" }, cap(n.health.reason)) : null))),
     n.summary ? storyRows(n.summary) : null,
     row("Invariants", n.invariants.length ? h("ul", { class: "list" }, n.invariants.map((t) => h("li", {}, t))) : none()),
     row("Bans", n.bans.length ? h("ul", { class: "list bans" }, n.bans.map((t) => h("li", {}, t))) : none()),
@@ -986,7 +1068,7 @@ function render() {
   if (firstDraw) {
     // Wait for the fonts, so the labels are measured in the face they are drawn in.
     const ready = document.fonts && document.fonts.ready ? Promise.race([document.fonts.ready, new Promise((r) => setTimeout(r, 900))]) : Promise.resolve();
-    ready.then(() => { drawTree(false); if (fitFirst) { fitZoom(); fitFirst = false; } else setZoom(zoom); Sea.reset(); });
+    ready.then(() => { drawTree(false); if (autoFit) fitZoom(); else setZoom(zoom, undefined, undefined, true); Sea.reset(); });
   } else { drawTree(false); restore(); setZoom(zoom); }
 }
 
@@ -1001,6 +1083,8 @@ document.addEventListener("keydown", (e) => {
   else if (e.key === "f" || e.key === "F") fitZoom();
   else if (e.key === "Escape") hoverOff();
 });
+let refit = 0;
+window.addEventListener("resize", () => { clearTimeout(refit); refit = setTimeout(() => { if (autoFit) fitZoom(); }, 150); });
 // Over the tree, an up-down scroll moves the page, so the detail below is always one scroll away;
 // a sideways scroll pans the tree, a drag pans it both ways, and Ctrl/⌘ or a pinch zooms.
 document.addEventListener("wheel", (e) => {
