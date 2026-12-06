@@ -130,8 +130,23 @@ code { font-family: var(--mono); font-size: 0.86em; color: var(--accent); backgr
 .ask .cmd:hover { color: var(--warn); border-color: var(--warn); }
 .ask .hint { color: var(--fg-2); font: 400 11px var(--mono); letter-spacing: 0.06em; text-transform: uppercase; }
 .owed { display: flex; flex-wrap: wrap; gap: 4px 22px; }
-.owed .linkish { color: var(--fg-2); font-size: 14px; }
-.owed .other { color: var(--muted); }
+.row > .body.owed { max-width: none; display: grid; grid-template-columns: minmax(0, 300px) minmax(0, 1fr) max-content; gap: 8px 18px; align-items: baseline; }
+.owed-item { display: contents; }
+.owed-item .linkish { color: var(--fg); font-size: 14px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.owed-item .why { color: var(--muted); font-size: 13px; min-width: 0; }
+.owed-item .cmd { justify-self: start; border: 1px solid var(--line); border-radius: 2px; background: none; padding: 2px 8px; color: var(--muted); cursor: copy;
+  font: 400 11px var(--mono); letter-spacing: 0.06em; text-transform: uppercase; transition: color 150ms ease, border-color 150ms ease; white-space: nowrap; }
+.owed-item .cmd:hover { color: var(--accent); border-color: var(--accent); }
+.owed-item .hint { color: var(--faint); font: 400 11px var(--mono); letter-spacing: 0.06em; text-transform: uppercase; white-space: nowrap; }
+.owed .other { grid-column: 1 / -1; color: var(--muted); font-size: 13px; }
+.digest-list { list-style: none; margin: 0; padding: 0; display: grid; gap: 8px; }
+.digest-list li { display: grid; grid-template-columns: 84px minmax(0, 1fr); gap: 12px; align-items: baseline; color: var(--fg-2); font-size: 14px; line-height: 1.6; }
+.digest-list .tag { font: 400 10.5px var(--mono); letter-spacing: 0.08em; text-transform: uppercase; color: var(--muted); }
+.recheck-box { display: grid; gap: 8px; }
+.recheck-box .recheck-row { display: flex; flex-wrap: wrap; gap: 8px 14px; align-items: baseline; color: var(--fg-2); font-size: 14px; }
+.recheck-box .cmd { border: 1px solid var(--line); border-radius: 2px; background: none; padding: 2px 8px; color: var(--muted); cursor: copy;
+  font: 400 11px var(--mono); letter-spacing: 0.06em; text-transform: uppercase; transition: color 150ms ease, border-color 150ms ease; }
+.recheck-box .cmd:hover { color: var(--accent); border-color: var(--accent); }
 .linkish { background: none; border: 0; padding: 0; cursor: pointer; text-align: left; color: inherit; text-decoration: underline; text-decoration-color: var(--line); text-underline-offset: 3px; }
 .linkish:hover { color: var(--accent); text-decoration-color: var(--accent-dim); }
 
@@ -946,16 +961,33 @@ function topBar() {
       h("button", { class: "icon-btn fish-btn", type: "button", "aria-pressed": Sea.on ? "true" : "false", "aria-label": Sea.on ? "Hide the fish" : "Show the fish",
         "data-tip": Sea.on ? "Hide the fish" : "Show the fish", style: Sea.on ? null : "opacity:.45", onclick: () => { Sea.toggle(); render(); } }, icon("fish"))));
 }
+function copyText(text, btn) {
+  try { navigator.clipboard.writeText(text); } catch (err) { /* no clipboard here */ }
+  if (btn) {
+    const prev = btn.textContent;
+    btn.textContent = "copied";
+    setTimeout(() => { btn.textContent = prev; }, 1200);
+  }
+}
+function parseProblem(p) {
+  const s = String(p);
+  const m = s.match(/^Node '([^']+)'\s+(.+)$/);
+  if (!m || !nodeById(m[1])) return null;
+  const id = m[1], rest = m[2];
+  const verifyMatch = rest.match(/(thinspec verify [^.]+)/);
+  const verifyCmd = verifyMatch ? verifyMatch[1] : null;
+  const shortWhy = rest.split(/\.\s+/)[0].replace(/\.$/, "");
+  return { id, text: s, why: shortWhy, verifyCmd };
+}
 // What waits on the person, as two short rows: paused tasks, one line each, and the nodes owed a re-read.
 function notes() {
   const waiting = DATA.tasks.filter((x) => x.status === "blocked");
   const nodesOwed = [], other = [];
   for (const p of DATA.problems) {
-    const m = String(p).match(/^Node '([^']+)'/);
-    if (m && nodeById(m[1])) nodesOwed.push({ id: m[1], text: p }); else other.push(p);
+    const parsed = parseProblem(p);
+    if (parsed) nodesOwed.push(parsed); else other.push(p);
   }
   if (!waiting.length && !nodesOwed.length && !other.length) return null;
-  const copy = (text) => { try { navigator.clipboard.writeText(text); } catch (err) { /* no clipboard here */ } };
   const rows = [];
   if (waiting.length) rows.push(h("div", { class: "row inbox" }, cap2("Your call · " + waiting.length),
     h("div", { class: "body asks" }, waiting.map((t) => {
@@ -965,13 +997,18 @@ function notes() {
         h("button", { class: "linkish t", onclick: () => select("task", t.id) }, t.title),
         h("button", { class: "linkish under", onclick: () => select("node", t.parent) }, p ? splitOrd(p.title).rest : t.parent),
         h("span", { class: "u" }, usageText(t)),
-        h("button", { class: "cmd", type: "button", "data-tip": "Copy: " + cmd, onclick: () => copy(cmd) }, "extend · step back · ban"),
+        h("button", { class: "cmd", type: "button", "data-tip": "Copy: " + cmd, onclick: (e) => copyText(cmd, e.currentTarget) }, "extend · step back · ban"),
         // ThinSpec suggests stepping back when the tasks under a design keep running far over
         p && hlevel(p) === "step_back" ? h("span", { class: "hint", "data-tip": cap(p.health.reason) }, "suggests: step back") : h("span", {}));
     }))));
   if (nodesOwed.length || other.length) rows.push(h("div", { class: "row inbox" }, cap2("To re-check · " + (nodesOwed.length + other.length)),
     h("div", { class: "body owed" },
-      nodesOwed.map((x) => h("button", { class: "linkish", "data-tip": x.text, onclick: () => select("node", x.id) }, splitOrd(nodeById(x.id).title).rest)),
+      nodesOwed.map((x) => h("div", { class: "owed-item" },
+        h("button", { class: "linkish", "data-tip": x.text, onclick: () => select("node", x.id) }, splitOrd(nodeById(x.id).title).rest),
+        h("span", { class: "why" }, x.why),
+        x.verifyCmd
+          ? h("button", { class: "cmd", type: "button", "data-tip": "Copy: " + x.verifyCmd, onclick: (e) => copyText(x.verifyCmd, e.currentTarget) }, "copy verify cmd")
+          : h("span", { class: "hint", "data-tip": x.text }, "structure · revise or retire"))),
       other.map((x) => h("span", { class: "other" }, x)))));
   return h("div", { class: "notes wrap" }, rows);
 }
@@ -1003,6 +1040,12 @@ function stage() {
 function nodeDetail(n) {
   const ts = tasksUnder(n.id).slice().reverse(), revs = n.revisions.slice().reverse();
   const parent = n.parent ? nodeById(n.parent) : null, lvl = hlevel(n), below = kidsOf(n.id).length;
+  const owedHere = (DATA.problems || []).map(parseProblem).filter((x) => x && x.id === n.id);
+  const digestRows = [];
+  const dLabels = { features: "Features", as_built: "As built", reverts: "Reverts", positive: "Positive", negative: "Negative" };
+  for (const key of ["features", "as_built", "reverts", "positive", "negative"]) {
+    for (const line of ((n.digest && n.digest[key]) || [])) digestRows.push({ tag: dLabels[key], line });
+  }
   return h("div", { class: "detail" },
     h("div", { class: "head" },
       h("div", { class: "cap" }, parent ? [h("button", { class: "linkish", onclick: () => select("node", parent.id) }, splitOrd(parent.title).rest), " / "] : null, kindOf(n)),
@@ -1014,7 +1057,11 @@ function nodeDetail(n) {
           below ? h("span", {}, "Below ", h("b", {}, String(below))) : null,
           // ThinSpec's own reading of the effort, only when it has something to say
           lvl === "watch" || lvl === "step_back" ? h("span", { class: "why" }, cap(n.health.reason)) : null))),
+    owedHere.length ? row("To re-check", h("div", { class: "recheck-box" }, owedHere.map((x) => h("div", { class: "recheck-row" },
+      h("span", {}, x.text),
+      x.verifyCmd ? h("button", { class: "cmd", type: "button", "data-tip": "Copy: " + x.verifyCmd, onclick: (e) => copyText(x.verifyCmd, e.currentTarget) }, "copy verify cmd") : null)))) : null,
     n.summary ? storyRows(n.summary) : null,
+    digestRows.length ? row("Digest", h("ul", { class: "digest-list" }, digestRows.map((d) => h("li", {}, h("span", { class: "tag" }, d.tag), h("span", {}, d.line))))) : null,
     row("Invariants", n.invariants.length ? h("ul", { class: "list" }, n.invariants.map((t) => h("li", {}, t))) : none()),
     row("Bans", n.bans.length ? h("ul", { class: "list bans" }, n.bans.map((t) => h("li", {}, t))) : none()),
     row("Tasks", ts.length ? ts.map((t) => h("button", { class: "task", onclick: () => select("task", t.id) },
