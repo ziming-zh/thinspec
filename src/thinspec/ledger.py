@@ -208,6 +208,8 @@ class Round:
     started: Optional[str] = None
     ended: Optional[str] = None
     result: Optional[str] = None
+    before_versions: Dict[str, int] = field(default_factory=dict)
+    after_versions: Dict[str, int] = field(default_factory=dict)
 
     @property
     def is_active(self) -> bool:
@@ -438,6 +440,10 @@ def replay(events: List[dict]) -> State:
                     t.parent = new
             for r in st.rounds.values():
                 r.nodes = [new if n == old else n for n in r.nodes]
+                if old in r.before_versions:
+                    r.before_versions[new] = r.before_versions.pop(old)
+                if old in r.after_versions:
+                    r.after_versions[new] = r.after_versions.pop(old)
             for past in st.timeline:
                 if past.get("node") == old:
                     past["node"] = new
@@ -464,6 +470,7 @@ def replay(events: List[dict]) -> State:
                 nodes=[str(n) for n in (ev.get("nodes") or [])],
                 status="active",
                 started=ev.get("ts"),
+                before_versions={str(k): int(v) for k, v in (ev.get("before_versions") or {}).items()},
             )
         elif kind == "round_closed" and ev.get("round"):
             rnd = st.rounds.get(str(ev["round"]))
@@ -471,4 +478,6 @@ def replay(events: List[dict]) -> State:
                 rnd.status = "abandoned" if ev.get("abandoned") else "done"
                 rnd.ended = ev.get("ts")
                 rnd.result = ev.get("result")
+                if isinstance(ev.get("after_versions"), dict):
+                    rnd.after_versions = {str(k): int(v) for k, v in ev["after_versions"].items()}
     return st

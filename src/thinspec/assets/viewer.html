@@ -1006,7 +1006,7 @@ function notes() {
           const target = nodeById(nid);
           return target ? h("button", { class: "linkish", onclick: () => select("node", nid) }, splitOrd(target.title).rest) : h("span", {}, nid);
         })) : null,
-        h("span", { class: "rprog" }, r.done + "/" + r.total + " tasks done"))));
+        h("span", { class: "rprog" }, r.done + "/" + r.total + " tasks done" + (r.diff && r.diff.length ? " · " + r.diff.length + " node" + (r.diff.length === 1 ? "" : "s") + " changed" : "")))));
   }
   if (waiting.length) rows.push(h("div", { class: "row inbox" }, cap2("Your call · " + waiting.length),
     h("div", { class: "body asks" }, waiting.map((t) => {

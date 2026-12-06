@@ -250,3 +250,42 @@ def test_max_nodes_guardrail_warns_only_when_configured(repo):
     cfg = dict(DEFAULTS, max_nodes=2)
     probs = store.problems(repo.abs_dir, cfg)
     assert any("Abstraction has 3 nodes; the cap is 2" in p and "thinspec round start" in p for p in probs)
+
+
+def test_round_snapshots_before_and_after_versions_and_computes_tree_diff(repo, capsys):
+    repo.add_node("old-temp", "Temp node", "core", "Will be retired.", ["Rule."])
+    rnd = repo.start_round("opt2", title="Opt 2", goal="upgrade instrument", nodes=["instrument"])
+    assert rnd.before_versions == {"core": 1, "instrument": 1, "old-temp": 1}
+
+    # Revise instrument (v1 -> v2), add a new node, retire old-temp
+    repo.revise("instrument", "expand hot-swap tiers", decision=True)
+    repo.add_node("parallel", "Parallel screen", "core", "Use all 8 GPUs.", ["Use idle GPUs."])
+    repo.retire_node("old-temp", "replaced by round")
+
+    # Live diff while active
+    live_diff = repo.round_diff("opt2")
+    assert live_diff == [
+        {"node": "instrument", "change": "revised", "from": 1, "to": 2},
+        {"node": "old-temp", "change": "retired", "from": 1, "to": None},
+        {"node": "parallel", "change": "added", "from": None, "to": 1},
+    ]
+    assert _cli(repo, "round", "diff", "opt2") == 0
+    out = capsys.readouterr().out
+    assert "instrument  v1 -> v2" in out and "old-temp  retired (was v1)" in out and "parallel  added (v1)" in out
+
+    # Close round freezes after_versions snapshot so later changes do not mutate opt2's historical diff
+    closed = repo.close_round("opt2", result="All upgraded")
+    assert closed.after_versions == {"core": 1, "instrument": 2, "parallel": 1}
+    repo.revise("instrument", "opt3 tweak", decision=True)
+    assert repo.node("instrument").version == 3
+    assert repo.round_diff("opt2") == live_diff  # opt2 stays frozen at v1 -> v2!
+
+    # MCP round_diff works cleanly
+    resp = handle_message(
+        {"jsonrpc": "2.0", "id": 9, "method": "tools/call",
+         "params": {"name": "round_diff", "arguments": {"id": "opt2"}}},
+        lambda: repo,
+    )
+    assert resp["result"]["isError"] is False
+    assert "instrument  v1 -> v2" in resp["result"]["content"][0]["text"]
+

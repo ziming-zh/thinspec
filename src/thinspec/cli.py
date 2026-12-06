@@ -245,6 +245,24 @@ def cmd_round_show(args) -> int:
     return 0
 
 
+def cmd_round_diff(args) -> int:
+    repo = _repo(args)
+    state = repo.state()
+    rid = args.id
+    if not rid:
+        active = state.active_rounds()
+        rid = active[-1].id if active else (list(state.rounds)[-1] if state.rounds else None)
+        if not rid:
+            raise ThinSpecError("No rounds yet.")
+    diff = repo.round_diff(rid, state)
+    print("Round %s tree diff (%d change%s):" % (rid, len(diff), "" if len(diff) == 1 else "s"))
+    if not diff:
+        print("  (no node versions changed)")
+    for row in diff:
+        print("  %s" % repo._fmt_diff_row(row))
+    return 0
+
+
 def cmd_task_add(args) -> int:
     repo = _repo(args)
     tid = repo.plan_task(args.parent, args.title, args.check, args.check_cmd, _budget(args),
@@ -531,9 +549,12 @@ def build_parser() -> argparse.ArgumentParser:
     a.add_argument("--abandon", action="store_true", help="abandon the round even if open tasks remain")
     a.set_defaults(fn=cmd_round_close)
     round_sub.add_parser("list", help="list all rounds").set_defaults(fn=cmd_round_list)
-    a = round_sub.add_parser("show", help="show one round and its tasks")
+    a = round_sub.add_parser("show", help="show one round, its tree diff, and its tasks")
     a.add_argument("id", nargs="?", help="round id (default: the active round)")
     a.set_defaults(fn=cmd_round_show)
+    a = round_sub.add_parser("diff", help="show node version changes from round start to close (or now)")
+    a.add_argument("id", nargs="?", help="round id (default: active or latest round)")
+    a.set_defaults(fn=cmd_round_diff)
 
     s = sub.add_parser("task", help="plan, start, close and decide tasks")
     task_sub = s.add_subparsers(dest="task_command")

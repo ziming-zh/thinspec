@@ -148,6 +148,9 @@ def build_data(repo: Repo, me: Optional[str] = None) -> dict:
         round_rows.append({
             "id": r.id, "title": r.title, "goal": r.goal, "nodes": list(r.nodes),
             "status": r.status, "started": r.started, "ended": r.ended, "result": r.result,
+            "before_versions": dict(r.before_versions),
+            "after_versions": dict(r.after_versions),
+            "diff": repo.round_diff(r.id, state, nodes),
             "tasks": [t.id for t in ts],
             "done": sum(1 for t in ts if t.status == "done"),
             "total": len(ts),

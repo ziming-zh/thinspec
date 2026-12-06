@@ -811,7 +811,10 @@ class Repo:
             if rid in st.rounds:
                 raise ThinSpecError("A round with id '%s' already exists." % rid)
             made.append(rid)
-            ev = {"ev": "round_started", "round": rid, "title": title, "goal": goal, "nodes": focus}
+            ev = {
+                "ev": "round_started", "round": rid, "title": title, "goal": goal, "nodes": focus,
+                "before_versions": {nid: n.version for nid, n in sorted(known.items())},
+            }
             if self.actor:
                 ev["session"] = self.actor
             return [ev]
@@ -847,13 +850,50 @@ class Repo:
             if not abandon and not result:
                 raise ThinSpecError("Closing round '%s' needs the measured result (`--result`)." % rid)
             closed.append(rid)
-            ev = {"ev": "round_closed", "round": rid, "result": result, "abandoned": bool(abandon)}
+            after = {nid: n.version for nid, n in sorted(self.nodes().items())}
+            ev = {
+                "ev": "round_closed", "round": rid, "result": result, "abandoned": bool(abandon),
+                "after_versions": after,
+            }
             if session:
                 ev["session"] = session
             return [ev]
 
         self.ledger.append_with(build)
         return self.round(closed[0])
+
+    def round_diff(self, round_id: str, state: Optional[State] = None,
+                   nodes: Optional[Dict[str, store.Node]] = None) -> List[dict]:
+        """Compare the design tree snapshot at round start against close (or current tree if active)."""
+        state = self.state() if state is None else state
+        rnd = state.rounds.get(round_id)
+        if rnd is None:
+            raise ThinSpecError("No round '%s'." % round_id)
+        before = rnd.before_versions
+        if rnd.is_active or not rnd.after_versions:
+            cur = self.nodes() if nodes is None else nodes
+            after = {nid: n.version for nid, n in cur.items()}
+        else:
+            after = rnd.after_versions
+        diff: List[dict] = []
+        for nid in sorted(set(before) | set(after)):
+            v0, v1 = before.get(nid), after.get(nid)
+            if v0 is None and v1 is not None:
+                diff.append({"node": nid, "change": "added", "from": None, "to": v1})
+            elif v0 is not None and v1 is None:
+                diff.append({"node": nid, "change": "retired", "from": v0, "to": None})
+            elif v0 != v1:
+                diff.append({"node": nid, "change": "revised", "from": v0, "to": v1})
+        return diff
+
+    @staticmethod
+    def _fmt_diff_row(row: dict) -> str:
+        ch = row["change"]
+        if ch == "revised":
+            return "%s  v%d -> v%d" % (row["node"], row["from"], row["to"])
+        if ch == "added":
+            return "%s  added (v%d)" % (row["node"], row["to"])
+        return "%s  retired (was v%d)" % (row["node"], row["from"])
 
     def _active_round_banner(self, state: State) -> Optional[str]:
         active = state.active_rounds()
@@ -869,6 +909,7 @@ class Repo:
     def round_detail_text(self, rnd: Round, state: Optional[State] = None) -> str:
         state = self.state() if state is None else state
         ts = state.tasks_in_round(rnd.id)
+        diff = self.round_diff(rnd.id, state)
         lines = [
             "%s  %s  \"%s\"" % (rnd.id, rnd.status, rnd.title),
             "  goal:  %s" % rnd.goal,
@@ -881,6 +922,11 @@ class Repo:
             lines.append("  ended:   %s" % rnd.ended)
         if rnd.result:
             lines.append("  result:  %s" % rnd.result)
+        if diff:
+            lines.append("  tree diff (%d):" % len(diff))
+            lines += ["    %s" % self._fmt_diff_row(r) for r in diff]
+        else:
+            lines.append("  tree diff: (no node versions changed)")
         if ts:
             lines.append("  tasks (%d):" % len(ts))
             lines += ["    %s  %-10s  under %-18s  \"%s\"  [%s]" % (t.id, t.status, t.parent, t.title, fmt_usage(t))

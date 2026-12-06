@@ -301,8 +301,16 @@ TOOLS: List[dict] = [
     },
     {
         "name": "round_list",
-        "description": "List all active and historical rounds with their focus nodes and task counts.",
+        "description": "List all active and historical rounds with their focus nodes, tree version diffs, and task counts.",
         "inputSchema": {"type": "object", "properties": {}},
+    },
+    {
+        "name": "round_diff",
+        "description": "Show node version changes (revised vN -> vM, added, retired) from a round's start snapshot to close or now.",
+        "inputSchema": {
+            "type": "object",
+            "properties": {"id": _str("Optional round id (defaults to active or latest round).")},
+        },
     },
     {
         "name": "node_revise",
@@ -552,6 +560,18 @@ def call_tool(repo: Repo, name: str, args: dict) -> str:
         if not state.rounds:
             return "No rounds yet."
         return "\n\n".join(repo.round_detail_text(r, state) for r in state.rounds.values())
+    if name == "round_diff":
+        state = repo.state()
+        rid = str(args.get("id") or "").strip()
+        if not rid:
+            active = state.active_rounds()
+            rid = active[-1].id if active else (list(state.rounds)[-1] if state.rounds else "")
+        if not rid:
+            return "No rounds yet."
+        diff = repo.round_diff(rid, state)
+        if not diff:
+            return "Round %s: no node versions changed." % rid
+        return "Round %s tree diff:\n%s" % (rid, "\n".join("  " + repo._fmt_diff_row(r) for r in diff))
     if name == "node_revise":
         was = repo.node(str(args.get("node") or "")).version
         new = repo.revise(str(args.get("node") or ""), str(args.get("reason") or ""), decision=args.get("decision") is True)
