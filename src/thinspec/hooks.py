@@ -602,6 +602,124 @@ def _unasked_note(repo: Repo, sess: dict) -> Optional[str]:
     )
 
 
+_CURSOR_EVENT_MAP = {
+    "sessionStart": "SessionStart",
+    "preToolUse": "PreToolUse",
+    "postToolUse": "PostToolUse",
+    "postToolUseFailure": "PostToolUseFailure",
+    "afterFileEdit": "PostToolUse",
+    "afterShellExecution": "PostToolUse",
+    "stop": "Stop",
+    "sessionEnd": "SessionEnd",
+}
+
+_CURSOR_TOOL_MAP = {
+    "Shell": "Bash",
+    "Bash": "Bash",
+    "StrReplace": "Edit",
+    "Edit": "Edit",
+    "Write": "Write",
+    "Delete": "Edit",
+}
+
+
+def _normalize_cursor_payload(payload: dict) -> tuple[dict, str]:
+    """Translate a Cursor hook payload into ThinSpec's internal event shape."""
+    raw_event = str(payload.get("hook_event_name") or "")
+    norm = dict(payload)
+    norm["hook_event_name"] = _CURSOR_EVENT_MAP.get(raw_event, raw_event)
+    if not norm.get("session_id"):
+        norm["session_id"] = str(payload.get("conversation_id") or payload.get("generation_id") or "unknown")
+
+    ti = dict(payload.get("tool_input") or {}) if isinstance(payload.get("tool_input"), dict) else {}
+    tool = _CURSOR_TOOL_MAP.get(str(payload.get("tool_name") or ""), str(payload.get("tool_name") or ""))
+
+    if raw_event == "afterFileEdit":
+        tool = "MultiEdit" if isinstance(payload.get("edits"), list) else "Edit"
+        ti = {
+            "file_path": payload.get("file_path") or payload.get("path") or "",
+            "edits": payload.get("edits") or [],
+        }
+    elif raw_event == "afterShellExecution":
+        tool = "Bash"
+        ti = {
+            "command": payload.get("command") or "",
+            "working_directory": payload.get("cwd") or payload.get("working_directory") or "",
+        }
+        resp = dict(payload.get("tool_response") or {}) if isinstance(payload.get("tool_response"), dict) else {}
+        if "exit_code" not in resp and "exitCode" not in resp:
+            if isinstance(payload.get("exit_code"), int):
+                resp["exit_code"] = payload["exit_code"]
+            elif isinstance(payload.get("exitCode"), int):
+                resp["exit_code"] = payload["exitCode"]
+        norm["tool_response"] = resp
+    else:
+        if "path" in ti and "file_path" not in ti:
+            ti["file_path"] = ti["path"]
+        if "contents" in ti and "content" not in ti:
+            ti["content"] = ti["contents"]
+
+    if tool:
+        norm["tool_name"] = tool
+    if ti:
+        norm["tool_input"] = ti
+
+    # Resolve cwd: prefer explicit cwd, then tool working_directory, then edited file's parent, then workspace_roots
+    if not norm.get("cwd"):
+        wd = ti.get("working_directory")
+        fp = ti.get("file_path")
+        roots = payload.get("workspace_roots") or []
+        if wd:
+            norm["cwd"] = str(wd)
+        elif fp:
+            norm["cwd"] = str(Path(str(fp)).parent)
+        elif roots:
+            norm["cwd"] = str(roots[0])
+    return norm, raw_event
+
+
+def _format_cursor_output(out: Optional[dict], raw_event: str) -> Optional[dict]:
+    """Translate ThinSpec's Claude-style hook output into Cursor's JSON schema."""
+    if not out:
+        return None
+    inner = out.get("hookSpecificOutput") if isinstance(out, dict) else None
+    if not isinstance(inner, dict):
+        return out
+    if raw_event in ("preToolUse", "beforeShellExecution"):
+        decision = inner.get("permissionDecision")
+        reason = inner.get("permissionDecisionReason") or ""
+        if decision in ("allow", "deny", "ask"):
+            res = {"permission": decision}
+            if reason:
+                res["agent_message"] = reason
+                res["user_message"] = reason
+            return res
+        return None
+    ctx = inner.get("additionalContext")
+    if ctx and raw_event in ("postToolUse", "sessionStart"):
+        return {"additional_context": ctx}
+    return None
+
+
+def _candidate_repo_starts(payload: dict, agent: str) -> list:
+    if agent == "cursor":
+        starts = []
+        ti = payload.get("tool_input") if isinstance(payload.get("tool_input"), dict) else {}
+        fp = ti.get("file_path") or payload.get("file_path")
+        if fp:
+            starts.append(str(Path(str(fp)).parent))
+        wd = ti.get("working_directory")
+        if wd:
+            starts.append(str(wd))
+        if payload.get("cwd"):
+            starts.append(str(payload["cwd"]))
+        for r in payload.get("workspace_roots") or []:
+            starts.append(str(r))
+        starts.append(os.getcwd())
+        return starts
+    return [payload.get("cwd"), os.environ.get("CLAUDE_PROJECT_DIR"), os.getcwd()]
+
+
 def handle(payload: dict, now: Optional[float] = None, agent: str = "claude-code") -> Optional[dict]:
     """Process one hook event. Returns the JSON to print, or None for no decision.
 
@@ -609,15 +727,19 @@ def handle(payload: dict, now: Optional[float] = None, agent: str = "claude-code
     known in the record.
     """
     now = time.time() if now is None else now
+    raw_event = str(payload.get("hook_event_name") or "")
+    if agent == "cursor":
+        payload, raw_event = _normalize_cursor_payload(payload)
     event = payload.get("hook_event_name")
     repo = None
-    for start in (payload.get("cwd"), os.environ.get("CLAUDE_PROJECT_DIR"), os.getcwd()):
+    for start in _candidate_repo_starts(payload, agent):
         repo = Repo.find(start) if start else None
         if repo is not None:
             break  # the agent may have changed directory; the project root still counts
     if repo is None:
         return None
     sid = str(payload.get("session_id") or "unknown")
+    out: Optional[dict] = None
     if event == "SessionStart":
         head = PROTOCOL.format(abs=repo.cfg["abstraction_dir"])
         text = head + repo.overview_text(me=sid, now=now)
@@ -625,12 +747,12 @@ def handle(payload: dict, now: Optional[float] = None, agent: str = "claude-code
             # Cutting the end would drop the open work and the other sessions, which only this
             # context gives at the start. The invariants are what can be fetched later.
             text = head + repo.overview_text(me=sid, now=now, brief=True)
-        return _context("SessionStart", text[:START_LIMIT])
-    if event == "PreToolUse":
-        return _pre(repo, sid, payload, now, agent)
-    if event in ("PostToolUse", "PostToolUseFailure"):
-        return _post(repo, sid, payload, now, failed=(event == "PostToolUseFailure"), agent=agent)
-    if event in ("Stop", "SessionEnd"):
+        out = _context("SessionStart", text[:START_LIMIT])
+    elif event == "PreToolUse":
+        out = _pre(repo, sid, payload, now, agent)
+    elif event in ("PostToolUse", "PostToolUseFailure"):
+        out = _post(repo, sid, payload, now, failed=(event == "PostToolUseFailure"), agent=agent)
+    elif event in ("Stop", "SessionEnd"):
         with _session(repo, sid) as sess:
             _tick(repo, sid, sess, "stop", _current(repo, sid, sess, now), now)
             sess.pop("checks", None)
@@ -643,7 +765,7 @@ def handle(payload: dict, now: Optional[float] = None, agent: str = "claude-code
                 sess["verify"] = sorted({node for node in raised if node})
             sess.pop("unasked", None)        # the turn is over: the next one owes its own report
             sess.pop("unasked_told", None)
-    return None
+    return _format_cursor_output(out, raw_event) if agent == "cursor" else out
 
 
 def main(agent: str = "claude-code") -> int:

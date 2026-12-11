@@ -617,3 +617,61 @@ def test_a_codex_command_that_exits_non_zero_is_a_failed_trial(repo):
 def test_codex_session_start_gets_the_protocol_and_the_graph(repo):
     out = codex(repo, "SessionStart")
     assert "This repository uses ThinSpec" in context(out)
+
+
+def test_cursor_hooks_count_edits_trials_and_deny_state_edits(repo):
+    from thinspec.install import wire_cursor
+
+    task = repo.start_task(parent="core", title="cursor task", check="pytest", check_cmd="pytest -q", budget={"trials": 3, "lines": 50})
+    tid = task.id
+    repo.add_metric(tid, none=True)
+
+    # 1. afterFileEdit counts edited lines against active task
+    hooks.handle({
+        "hook_event_name": "afterFileEdit",
+        "conversation_id": "cur-1",
+        "cwd": str(repo.root),
+        "file_path": str(repo.root / "src" / "app.py"),
+        "edits": [{"old_string": "a = 1", "new_string": "a = 1\nb = 2\nc = 3"}],
+    }, agent="cursor")
+    task = repo.task(tid)
+    assert (task.patches, task.lines) == (1, 3)
+    assert repo.state().sessions["cur-1"].agent == "cursor"
+
+    # 2. afterShellExecution counts both failed and passed trials
+    hooks.handle({
+        "hook_event_name": "afterShellExecution",
+        "conversation_id": "cur-1",
+        "cwd": str(repo.root),
+        "command": "pytest -q",
+        "exit_code": 1,
+    }, agent="cursor")
+    hooks.handle({
+        "hook_event_name": "afterShellExecution",
+        "conversation_id": "cur-1",
+        "cwd": str(repo.root),
+        "command": "pytest -q",
+        "exit_code": 0,
+    }, agent="cursor")
+    task = repo.task(tid)
+    assert (task.trials, task.failed) == (2, 1)
+
+    # 3. preToolUse denies direct edits to .thinspec/ using Cursor JSON schema
+    out = hooks.handle({
+        "hook_event_name": "preToolUse",
+        "conversation_id": "cur-1",
+        "cwd": str(repo.root),
+        "tool_name": "Write",
+        "tool_input": {"path": str(repo.root / ".thinspec" / "ledger.jsonl"), "contents": "bad"},
+    }, agent="cursor")
+    assert out is not None and out.get("permission") == "deny"
+
+    # 4. wire_cursor writes valid idempotent .cursor/hooks.json
+    wire_cursor(repo.root)
+    wire_cursor(repo.root)
+    cfg = json.loads((repo.root / ".cursor" / "hooks.json").read_text(encoding="utf-8"))
+    assert cfg["version"] == 1
+    assert set(cfg["hooks"].keys()) == {"sessionStart", "preToolUse", "afterFileEdit", "afterShellExecution", "stop"}
+    assert all(len(v) == 1 for v in cfg["hooks"].values())
+
+

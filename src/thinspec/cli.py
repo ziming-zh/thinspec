@@ -42,7 +42,13 @@ def cmd_init(args) -> int:
     from .install import init
 
     root = Path(args.root or os.getcwd())
-    done = init(root, claude=not args.no_claude, agents_md=args.agents_md, codex=args.codex)
+    done = init(
+        root,
+        claude=not args.no_claude,
+        agents_md=args.agents_md,
+        codex=args.codex,
+        cursor=args.cursor,
+    )
     print("ThinSpec is set up in %s" % root)
     for line in done:
         print("  %s" % (line if line.startswith("removed ") else "wrote %s" % line))
@@ -446,6 +452,8 @@ def build_parser() -> argparse.ArgumentParser:
     s.add_argument("--no-claude", action="store_true", help="skip the Claude Code hooks, MCP entry and skill")
     s.add_argument("--codex", action="store_true",
                    help="also wire ThinSpec into Codex: .codex/hooks.json, the MCP server in .codex/config.toml, the rules")
+    s.add_argument("--cursor", action="store_true",
+                   help="also wire ThinSpec into Cursor: .cursor/hooks.json")
     s.add_argument("--agents-md", action="store_true",
                    help="also add the protocol to AGENTS.md, for agents without hooks (Codex, Cursor, ...)")
     s.set_defaults(fn=cmd_init)

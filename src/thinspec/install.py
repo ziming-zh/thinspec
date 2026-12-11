@@ -2,6 +2,7 @@
 from __future__ import annotations
 
 import json
+import shutil
 from pathlib import Path
 from typing import List
 
@@ -84,9 +85,44 @@ def _write_json(path: Path, data: dict) -> None:
 
 
 def _is_ours(group) -> bool:
-    return isinstance(group, dict) and any(
+    if not isinstance(group, dict):
+        return False
+    if "thinspec hook" in str(group.get("command", "")):
+        return True
+    return any(
         "thinspec hook" in str(h.get("command", "")) for h in group.get("hooks") or [] if isinstance(h, dict)
     )
+
+
+def _cursor_hook_command() -> str:
+    exe = shutil.which("thinspec")
+    if exe:
+        return "if command -v thinspec >/dev/null 2>&1; then thinspec hook --agent cursor; elif [ -x %s ]; then %s hook --agent cursor; fi" % (exe, exe)
+    return "if command -v thinspec >/dev/null 2>&1; then thinspec hook --agent cursor; fi"
+
+
+def wire_cursor(root: Path) -> List[str]:
+    """Wire ThinSpec into Cursor at project level via .cursor/hooks.json. Safe to run twice."""
+    done: List[str] = []
+    cmd = _cursor_hook_command()
+    hooks_path = root / ".cursor" / "hooks.json"
+    data = _read_json(hooks_path)
+    data.setdefault("version", 1)
+    hooks = data.setdefault("hooks", {})
+    if not isinstance(hooks, dict):
+        raise ThinSpecError("%s: 'hooks' should be an object." % hooks_path)
+    ours = {
+        "sessionStart": [{"command": cmd, "timeout": 15}],
+        "preToolUse": [{"command": cmd, "matcher": "Shell|StrReplace|Write|Delete", "timeout": 15}],
+        "afterFileEdit": [{"command": cmd, "timeout": 15}],
+        "afterShellExecution": [{"command": cmd, "timeout": 15}],
+        "stop": [{"command": cmd, "timeout": 15}],
+    }
+    for event, entries in ours.items():
+        hooks[event] = [g for g in hooks.get(event) or [] if not _is_ours(g)] + entries
+    _write_json(hooks_path, data)
+    done.append(".cursor/hooks.json     hooks that count Cursor's work and enforce budgets")
+    return done
 
 
 def wire_claude_code(root: Path) -> List[str]:
@@ -193,7 +229,13 @@ def wire_agents_md(root: Path) -> List[str]:
     return ["AGENTS.md              the protocol for agents without hooks (Codex, Cursor, ...)"]
 
 
-def init(root: Path, claude: bool = True, agents_md: bool = False, codex: bool = False) -> List[str]:
+def init(
+    root: Path,
+    claude: bool = True,
+    agents_md: bool = False,
+    codex: bool = False,
+    cursor: bool = False,
+) -> List[str]:
     root = Path(root)
     done: List[str] = []
     state = root / STATE_DIR
@@ -224,6 +266,8 @@ def init(root: Path, claude: bool = True, agents_md: bool = False, codex: bool =
         done += wire_claude_code(root)
     if codex:
         done += wire_codex(root)
+    if cursor:
+        done += wire_cursor(root)
     if agents_md:
         done += wire_agents_md(root)
     return done
