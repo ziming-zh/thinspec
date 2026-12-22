@@ -16,7 +16,11 @@
   <a href="docs/GUIDE.md">User guide</a>
 </p>
 
-ThinSpec keeps your design in a small tree of Markdown files. Follow the work in **Codex** or **Claude Code** and see when a failing check calls for a design decision.
+**The tests pass. Did your agent fix the problem or find a workaround?**
+
+With ThinSpec, you keep a **thin spec** of your research system’s key decisions, assumptions, and shortcuts to avoid. It stays small enough to review as your agent writes the code beneath it.
+
+ThinSpec runs inside **Codex** or **Claude Code** and never calls a model. It tracks edits and test runs against each task’s budget. When the work goes well past the estimate, it pauses the agent so you can decide whether to keep going or rethink the design.
 
 ![Fieldnote design tree with offline capture complete, map privacy in progress, and upload retries waiting for a decision](docs/fieldnote-tree.png)
 
@@ -57,7 +61,7 @@ You can always run `thinspec status` in the terminal or `thinspec serve --open` 
 
 ## How it works
 
-An agent can patch around a bad design until every test passes. In a research system, that can leave the central assumption untested. ThinSpec makes the design small enough to review and asks you to reconsider it when the work tells a different story.
+In Fieldnote, a researcher needs to sync observations over an unreliable connection. What should happen when the server saves a record but the reply never arrives?
 
 ### `01` &nbsp;Write down the decisions
 
@@ -75,9 +79,7 @@ Each node can hold **invariants** that must stay true and **bans** that explain 
 
 ### `02` &nbsp;Check the outcome
 
-A successful upload tells you little about a lost reply. What if the server saved a sighting just before the connection dropped?
-
-Give the agent a check that exposes the risk.
+Ask the agent to test the case that could break the design.
 
 > **Drop the reply, retry twice, and count the records on the server. There should be exactly one.**
 
