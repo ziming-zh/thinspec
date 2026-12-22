@@ -11,8 +11,7 @@ ThinSpec is not a separate app, and it never calls a model. It is an extension t
 Open your project and paste this into your coding agent's chat.
 
 ```text
-Install ThinSpec from the feat/first-run-onboarding branch of
-https://github.com/ziming-zh/thinspec and set it up for this project.
+Install ThinSpec from https://github.com/ziming-zh/thinspec and set it up for this project.
 Check setup first. If I need to do anything, stop there and tell me how.
 Once setup passes, help me get started without writing code.
 ```
@@ -22,7 +21,7 @@ Once setup passes, help me get started without writing code.
 Install once with Python 3.9+ and Git. Use `uv tool install .` from a local ThinSpec checkout to try that version.
 
 ```bash
-uv tool install git+https://github.com/ziming-zh/thinspec.git@feat/first-run-onboarding
+uv tool install git+https://github.com/ziming-zh/thinspec.git
 thinspec --version
 ```
 
