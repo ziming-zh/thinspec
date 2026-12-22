@@ -128,8 +128,8 @@ def wire_cursor(root: Path) -> List[str]:
 def _install_setup_skill(root: Path, client_dir: str) -> List[str]:
     relative = Path(client_dir) / "skills" / "thinspec-setup" / "SKILL.md"
     target = root / relative
-    if target.exists() or target.is_symlink():
-        return []  # Preserve a standalone copy or a user's customized guide.
+    if target.is_symlink():
+        return []  # Never write through a link to a separately managed guide.
     target.parent.mkdir(parents=True, exist_ok=True)
     shutil.copyfile(ASSETS.parent / "skills" / "thinspec-setup" / "SKILL.md", target)
     return [f"{relative}  first-use guide and panel walkthrough"]

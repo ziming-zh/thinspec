@@ -324,7 +324,7 @@ def test_init_codex_wires_hooks_the_mcp_server_and_the_rules_and_is_safe_to_run_
     assert (tmp_path / ".codex" / "skills" / "thinspec-rules" / "SKILL.md").exists()
 
 
-def test_codex_only_onboarding_keeps_the_project_and_existing_setup_guide(tmp_path, capsys):
+def test_codex_only_onboarding_preserves_linked_setup_guide(tmp_path, capsys):
     args = ["--root", str(tmp_path), "init", "--no-claude", "--codex"]
     assert main(args) == 0
     output = capsys.readouterr().out
@@ -338,11 +338,14 @@ def test_codex_only_onboarding_keeps_the_project_and_existing_setup_guide(tmp_pa
     assert handoff.startswith("$thinspec-setup ") and "hooks" in handoff
     assert "design" not in handoff and handoff in guide.read_text()
     assert output.index("Settings > Hooks") < output.index("new chat") < output.index(handoff)
-    guide.write_text("Local walkthrough")
+    custom = tmp_path / "custom.md"
+    custom.write_text("Local walkthrough")
+    guide.unlink()
+    guide.symlink_to(custom)
     ledger = tmp_path / ".thinspec/ledger.jsonl"
     assert ledger.read_text() == ""
     assert main(args) == 0
-    assert guide.read_text() == "Local walkthrough"
+    assert guide.is_symlink() and custom.read_text() == "Local walkthrough"
     assert ledger.read_text() == ""
     assert main(["--root", str(tmp_path), "status"]) == 0
 
@@ -380,6 +383,28 @@ def test_setup_guidance_tracks_selected_clients(tmp_path, capsys):
     assert not (claude / "thinspec").exists()
     assert (claude / "thinspec-setup/SKILL.md").read_bytes() == (
         tmp_path / ".agents/skills/thinspec-setup/SKILL.md").read_bytes()
+
+
+def test_reinit_refreshes_setup_skill_for_each_client(tmp_path):
+    from thinspec.install import ASSETS
+
+    relative = "skills/thinspec-setup/SKILL.md"
+    expected = (ASSETS.parent / relative).read_bytes()
+    for client, flags in [(".claude", []), (".agents", ["--no-claude", "--codex"])]:
+        root = tmp_path / client
+        root.mkdir()
+        args = ["--root", str(root), "init", *flags]
+        assert main(args) == 0
+        guide = root / client / relative
+        guide.write_text("Old setup guide")
+        core = root / "abstraction/core.md"
+        core.write_text(core.read_text().replace("Core abstraction", "Keep this goal"))
+        ledger = root / ".thinspec/ledger.jsonl"
+        before = core.read_bytes(), ledger.read_bytes()
+        for _ in range(2):
+            assert main(args) == 0
+            assert guide.read_bytes() == expected
+            assert (core.read_bytes(), ledger.read_bytes()) == before
 
 
 def test_first_run_and_read_only_recheck_for_each_client(tmp_path, capsys):

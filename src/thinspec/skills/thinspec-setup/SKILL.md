@@ -18,7 +18,7 @@ Use the user's language. Run checks in the background. Every setup reply has **o
 
 Check the executable path and `thinspec --version`. Use the requested branch or checkout. For a clean install use Python 3.9+ and `uv tool install git+https://github.com/ziming-zh/thinspec.git` (append `@<branch>` when specified), or use pipx. The MCP client SDK is unnecessary. Explain the impact before replacing an existing shared CLI. Keep hooks and MCP project-local.
 
-Inspect the target's existing integrations before running init. Preserve custom settings, rules, designs and history. Resolve conflicts before replacing files. Run only the relevant command in the chosen root. Skip init if already configured. For mixed projects check each client separately.
+Inspect the target's existing integrations before running init. Preserve custom settings, rules, designs and history. Resolve conflicts before replacing files. Run only the relevant command in the chosen root. Skip init if already configured unless upgrading or refreshing skills. After a CLI upgrade, rerun init for each selected client to refresh both thinspec-rules and thinspec-setup. For mixed projects check each client separately.
 
 ## 3. Activate in the user's client
 
