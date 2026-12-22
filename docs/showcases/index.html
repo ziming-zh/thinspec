@@ -185,6 +185,22 @@ details p{margin-top:6px}
 .tl q{display:block;quotes:none;font-style:italic;color:var(--ink2);margin-top:4px}
 @media(max-width:520px){.tl div{grid-template-columns:1fr;gap:2px}}
 
+/* folder */
+.ft{display:grid;gap:0;font:500 14px/1.5 var(--mono);color:var(--ink)}
+.ft .r{display:grid;grid-template-columns:minmax(0,1.15fr) minmax(0,1fr);gap:14px;padding-block:3px;align-items:center;min-height:34px;opacity:0;transform:translateX(-8px);transition:opacity .5s,transform .5s}
+.ft.in .r{opacity:1;transform:none}
+.ft .r:nth-child(2){transition-delay:.15s}.ft .r:nth-child(3){transition-delay:.3s}.ft .r:nth-child(4){transition-delay:.45s}.ft .r:nth-child(5){transition-delay:.6s}.ft .r:nth-child(6){transition-delay:.75s}.ft .r:nth-child(7){transition-delay:.9s}.ft .r:nth-child(8){transition-delay:1.05s}
+.ft .n{white-space:pre;overflow:hidden;text-overflow:ellipsis}
+.ft .n i{font-style:normal;color:var(--ink2)}
+.ft .c{font-size:12.5px;color:var(--ink2);display:grid;gap:4px}
+.ft .bar{display:block;height:10px;width:0;background:var(--gray);transition:width 1.4s cubic-bezier(.5,0,.2,1) 1.2s}
+.ft .hi .n,.ft .hi .c{color:var(--acc)}
+.ft .hi{background:color-mix(in srgb,var(--acc) 9%,transparent);margin-inline:-10px;padding-inline:10px;border-radius:3px}
+.ft .hi .bar{background:var(--acc);min-width:6px}
+.ft.in .bar{width:var(--w)}
+.ft .cap{margin-top:14px;font-size:12px;color:var(--ink2)}
+@media(max-width:520px){.ft{font-size:13px}.ft .r{grid-template-columns:1fr;gap:2px;padding-block:5px}.ft .c{padding-left:3ch}.ft .c:empty{display:none}}
+
 /* end */
 .end{padding:22vh 0 10vh;display:grid;gap:34px}
 .end h2{font-size:clamp(40px,6.4vw,92px);max-width:15ch}
@@ -268,6 +284,31 @@ footer .wrap{display:flex;justify-content:space-between;gap:20px;flex-wrap:wrap}
   </div>
 </section>
 
+<section class="wrap split rev" id="folder">
+  <div class="vis rv">
+    <div class="ft rv">
+      <div class="r"><span class="n">your-project/</span><span></span></div>
+      <div class="r"><span class="n"><i>├─ </i>src/</span><span class="c"><span lang="en">agents write · 17,099 lines</span><span lang="zh">agent 写 · 17,099 行</span><span class="bar" style="--w:100%"></span></span></div>
+      <div class="r"><span class="n"><i>├─ </i>tests/ …</span><span></span></div>
+      <div class="r hi"><span class="n"><i>├─ </i>abstraction/</span><span class="c"><span lang="en">you read · 322 lines</span><span lang="zh">你读 · 322 行</span><span class="bar" style="--w:1.9%"></span></span></div>
+      <div class="r hi"><span class="n"><i>│  ├─ </i>core.md, …</span><span class="c"><span lang="en">one Markdown file per node</span><span lang="zh">每个节点一份 Markdown</span></span></div>
+      <div class="r hi"><span class="n"><i>│  └─ </i>history/</span><span class="c"><span lang="en">old versions, with reasons</span><span lang="zh">旧版本和改动理由</span></span></div>
+      <div class="r"><span class="n"><i>├─ </i>.thinspec/ledger.jsonl</span><span class="c"><span lang="en">tasks, budgets, decisions</span><span lang="zh">任务、预算、决定</span></span></div>
+      <div class="r"><span class="n"><i>└─ </i>.claude/ · .codex/</span><span class="c"><span lang="en">hooks that count the work</span><span lang="zh">记录工作的钩子</span></span></div>
+      <div class="cap"><span lang="en">Line counts: perfPatch on Dec 12, its peak.</span><span lang="zh">行数：perfPatch 12 月 12 日，代码最多的一天。</span></div>
+    </div>
+  </div>
+  <div class="txt">
+    <div class="mono"><span lang="en">Inside your project</span><span lang="zh">在你的项目里</span></div>
+    <h2 class="rv"><span lang="en">One small folder beside your code</span><span lang="zh">代码旁边，<br>多一个小文件夹</span></h2>
+    <p class="lead rv"><span lang="en">The design is a few Markdown files in <code>abstraction/</code>, committed with the code. Your agent reads them like any other file, and hooks in its settings note each edit and each run of a check. <b>Your code never imports ThinSpec</b>, and ThinSpec never calls a model.</span><span lang="zh">设计就是 <code>abstraction/</code> 里的几份 Markdown，和代码一起提交。agent 像读别的文件一样读它们；它改了什么、跑了几次检查，由钩子在旁边记下。<b>你的代码不引用 ThinSpec</b>，ThinSpec 也不调用任何模型。</span></p>
+    <p class="verdict rv"><span lang="en">The agent works as it always does, and you both read the same design.</span><span lang="zh">agent 照常干活，不换工具；你和它读的是同一份设计。</span></p>
+    <details class="rv"><summary><span lang="en">Notes</span><span lang="zh">说明</span></summary>
+      <p lang="en"><code>thinspec init</code> adds <code>abstraction/</code>, <code>.thinspec/</code> (settings and an append-only record), and project-level hooks and an MCP server for Claude Code or Codex. Hooks the project already had are kept. Edits made through shell commands can go uncounted.</p>
+      <p lang="zh"><code>thinspec init</code> 会加上 <code>abstraction/</code>、<code>.thinspec/</code>（设置和一份只追加的记录），以及给 Claude Code 或 Codex 的项目级钩子和 MCP 服务。项目原有的钩子会保留。通过 shell 命令改的文件可能记不到。</p></details>
+  </div>
+</section>
+
 <section class="wrap chap" id="stories">
   <div class="mono rv"><span lang="en">Three stories from perfPatch</span><span lang="zh">perfPatch 里的三个故事</span></div>
   <h2 class="rv"><span lang="en">When the spec changed the system</span><span lang="zh">三次，设计让系统改了道</span></h2>
@@ -283,7 +324,7 @@ footer .wrap{display:flex;justify-content:space-between;gap:20px;flex-wrap:wrap}
   </div>
   <div class="txt">
     <div class="mono rv"><span lang="en">Story one · the overrun</span><span lang="zh">故事一 · 超预算</span></div>
-    <h2 class="rv"><span lang="en">An overrun became a design decision</span><span lang="zh">预算 180 行，写了 583 行，于是设计退了一步</span></h2>
+    <h2 class="rv"><span lang="en">An overrun became a design decision</span><span lang="zh">写超了预算，就回头改设计</span></h2>
     <p class="lead rv"><span lang="en">A task budgeted at 180 lines took <b>583</b>. Asked why, the agent found it had made the design harder to save one step, and called its own advice <b>sunk cost</b>.</span><span lang="zh">一个预算 180 行的任务写了 <b>583</b> 行。被追问原因时，agent 发现自己为了省一步把设计搞复杂了，并承认先前的建议是<b>沉没成本</b>。</span></p>
     <p class="verdict rv"><span lang="en">The owner stepped back to the simpler order: one more step per trial, two kinds of state to rewind instead of six.</span><span lang="zh">负责人退回到更简单的顺序：每次试验多一步，要倒回的状态从六样减到两样。</span></p>
     <details class="rv"><summary><span lang="en">Notes</span><span lang="zh">说明</span></summary>
@@ -307,7 +348,7 @@ footer .wrap{display:flex;justify-content:space-between;gap:20px;flex-wrap:wrap}
   </div>
   <div class="txt">
     <div class="mono rv"><span lang="en">Story two · one rule for the whole system</span><span lang="zh">故事二 · 一条全系统的规则</span></div>
-    <h2 class="rv"><span lang="en">A system-wide rule found a problem in one part</span><span lang="zh">树根加了一条规则，试验部件当场露了馅</span></h2>
+    <h2 class="rv"><span lang="en">A system-wide rule found a problem in one part</span><span lang="zh">立一条全局规矩，藏着的毛病就露了出来</span></h2>
     <p class="lead rv"><span lang="en">The root of the tree, <b>core</b>, holds the rules every part must keep; each part has its own node below. When the owner added <b>“no rank waits because of perfPatch”</b> to core, every part was re-read against it. The trial runner failed: it waited on every training step.</span><span lang="zh">树根 <b>core</b> 写着整个系统都要守的规则，每个部件在下面各有一个节点。负责人在 core 加上<b>"任何 rank 都不因 perfPatch 等待"</b>后，每个部件都被拿来重新对照。试验部件没通过：它每个训练步都要等一次。</span></p>
     <p class="verdict rv"><span lang="en">Its wait moved to the background. A second rule, “no cost grows with GPUs”, cut its votes across all ranks:</span><span lang="zh">这次等待挪到了后台。第二条规则"开销不随卡数增长"又砍掉了全体 rank 投票的次数：</span></p>
     <div class="mini rv" data-anim>
@@ -334,7 +375,7 @@ footer .wrap{display:flex;justify-content:space-between;gap:20px;flex-wrap:wrap}
   </div>
   <div class="txt">
     <div class="mono rv"><span lang="en">Story three · memory across sessions</span><span lang="zh">故事三 · 跨会话的记忆</span></div>
-    <h2 class="rv"><span lang="en">A lesson from one session steered the next ones</span><span lang="zh">会话记不住的事，节点替它们记着</span></h2>
+    <h2 class="rv"><span lang="en">A lesson from one session steered the next ones</span><span lang="zh">会话会忘，设计替它记着</span></h2>
     <p class="lead rv"><span lang="en">Agent sessions don't remember each other. <b>The node does</b>: every session reads it before it starts.</span><span lang="zh">agent 的会话彼此不记得。<b>记得的是节点</b>：每个会话开工前都要读它。</span></p>
     <div class="tl rv">
       <div><span class="d"><span lang="en">A · Dec 17</span><span lang="zh">A · 12/17</span></span><p><span lang="en">Why can't a restart just fork the process? The answer becomes a rule: only data and positions cross; history-dependent choices are redone by one priming step. Ban: never carry a component's private state.</span><span lang="zh">热重启为什么不能直接 fork？答案写成规则：只有数据和位置跨过重启，依赖历史的选择靠预跑一步重算。禁区：不搬组件的私有状态。</span></p></div>
