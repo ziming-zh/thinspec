@@ -347,6 +347,26 @@ def test_codex_only_onboarding_keeps_the_project_and_existing_setup_guide(tmp_pa
     assert main(["--root", str(tmp_path), "status"]) == 0
 
 
+def test_init_keeps_manual_guide_before_client_steps(tmp_path, capsys):
+    for i, flags in enumerate([[], ["--no-claude"], ["--no-claude", "--codex"],
+                               ["--no-claude", "--cursor"], ["--no-claude", "--agents-md"],
+                               ["--codex"]]):
+        root = tmp_path / str(i)
+        root.mkdir()
+        assert main(["--root", str(root), "init", *flags]) == 0
+        guide, heading, steps = capsys.readouterr().out.partition("Next steps for your client:")
+        assert "Fill in abstraction/core.md" in guide
+        assert "thinspec node add <id> --parent core --title" in guide
+        assert "thinspec node add <id> --parent <design> --kind component --title" in guide
+        assert "thinspec status" in guide and "thinspec serve --open" in guide
+        assert bool(heading) == (flags != ["--no-claude"])
+        assert ("ThinSpec MCP server" in steps) == ("--no-claude" not in flags)
+        assert ("/thinspec-setup" in steps) == ("--no-claude" not in flags)
+        assert ("$thinspec-setup" in steps) == ("--codex" in flags)
+        assert ("Cursor:" in steps) == ("--cursor" in flags)
+        assert ("AGENTS.md" in steps) == ("--agents-md" in flags)
+
+
 def test_setup_guidance_tracks_selected_clients(tmp_path, capsys):
     args = ["--root", str(tmp_path), "init"]
     assert main(args + ["--no-claude", "--cursor"]) == 0

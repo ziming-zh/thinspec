@@ -52,11 +52,18 @@ def cmd_init(args) -> int:
     print("ThinSpec is set up in %s" % root)
     for line in done:
         print("  %s" % (line if line.startswith("removed ") else "wrote %s" % line))
-    print("\nNext steps in %s" % root.resolve())
+    print("\nManual guide for %s (after setup)" % root.resolve())
+    print("  Fill in abstraction/core.md, then add designs, the decisions that set the direction:")
+    print('    thinspec node add <id> --parent core --title "<the decision, in a plain sentence>"')
+    print("  Under each design, add the components that carry it out:")
+    print('    thinspec node add <id> --parent <design> --kind component --title "<what it is>"')
+    print("  See the graph with thinspec status or thinspec serve --open.")
+    if not args.no_claude or args.cursor or args.agents_md or args.codex:
+        print("\nNext steps for your client:")
     if not args.no_claude:
-        print("  Claude Code: stay in this project's local thread. In Projects, use Work locally if needed.")
-        print("    Review pending ThinSpec server approval in that thread. Check /mcp if available.")
-        print("    Run /thinspec-setup for live checks and /thinspec for the plugin pane.")
+        print("  Claude Code: open this project locally or stay in its local thread. In Projects, use Work locally if needed.")
+        print("    Review and approve the ThinSpec MCP server if you trust it. Check /mcp if available.")
+        print("    Run /thinspec-setup for live checks and /thinspec to see the graph with the ThinSpec plugin.")
     if args.cursor:
         print("  Cursor: reopen this project and review .cursor/hooks.json.")
     if args.agents_md:
@@ -65,8 +72,6 @@ def cmd_init(args) -> int:
         print("  Codex: open Settings > Hooks (CLI: /hooks). Approve only ThinSpec hooks you trust.")
         print("  After first approval, start a new chat in this same project and paste:")
         print("  $thinspec-setup Resume setup. Check MCP and hooks, then show both views.")
-    elif args.no_claude:
-        print("  Check the graph with thinspec status or thinspec serve --open.")
     return 0
 
 
