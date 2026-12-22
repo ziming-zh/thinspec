@@ -124,7 +124,7 @@ The buttons do not record anything themselves. Each one starts a sentence in you
 
 ## Install
 
-For the Claude Code pane, add the optional plugin after installing the CLI. Skip steps you already completed in the [quick start](#start-with-your-agent).
+ThinSpec has two parts: a small Python command (no dependencies, Python 3.9+) that holds all the logic, and a Claude Code plugin that draws it.
 
 ```bash
 # 1. The command. It has to be on your PATH: Claude Code runs it as a hook.
@@ -136,6 +136,12 @@ cd your-project && thinspec init
 # 3. The pane, the line above the prompt and the /thinspec command that opens the pane.
 claude plugin marketplace add /path/to/this/repo
 claude plugin install thinspec@thinspec
+```
+
+Once this repository is on GitHub, step 3 is one line at the Claude Code prompt:
+
+```text
+/plugin install thinspec --marketplace <owner>/<repo>
 ```
 
 The pane works in the terminal, in the Code tab of the desktop app and in the VS Code extension (Claude Code 2.1.287 or later). Without the plugin everything else still works, and `thinspec status` prints the same graph in a terminal.
@@ -179,7 +185,7 @@ A task is ready to delegate once it has a **check**: a command, or a measurable 
 ```bash
 thinspec task add --parent offload --title "Schedule the offload to end before the peak" \
     --check "end <= t_peak - t_xfer holds on every step of workloads A and B" \
-    --check-cmd "make bench-offload" --trials 4 --lines 150
+    --check-cmd "make bench-offload" --trials 4 --patches 25 --minutes 90
 ```
 
 A budget you set while planning is not asked about again when the agent starts the task. With `--check-cmd`, only runs of that command count as trials; without it, common test commands (`pytest`, `go test`, `cargo test`, `make test`, …) count.
@@ -237,12 +243,10 @@ Today this holds for sessions that share a folder. Sessions in separate git work
 ## Codex
 
 ```bash
-cd your-project && thinspec init --no-claude --codex
+cd your-project && thinspec init --codex
 ```
 
-Omit `--no-claude` to configure both clients. Codex setup writes these project files.
-
-- `.agents/skills/thinspec-setup/SKILL.md` guides the first session. An existing copy is preserved.
+This writes, at project level:
 
 - `.codex/hooks.json`: the same hooks as in Claude Code (`thinspec hook --agent codex`). Codex runs shell commands as `Bash` and edits files with `apply_patch`; each file of a patch is counted with the lines it changes, and a command's exit code says whether a run of the check failed. Hooks the project already had are kept.
 - `.codex/config.toml`: the `thinspec` MCP server, between `# thinspec:start` and `# thinspec:end`.
