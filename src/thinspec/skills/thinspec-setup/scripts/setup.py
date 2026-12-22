@@ -220,7 +220,8 @@ def main():
         report["status"] = run(*cli, "status")[:2000]
         report["local_ok"] = True
         if args.watch:
-            sid = args.session or (os.getenv("CODEX_THREAD_ID") if client == "codex" else None)
+            session_var = {"claude": "CLAUDE_CODE_SESSION_ID", "codex": "CODEX_THREAD_ID"}.get(client)
+            sid = args.session or (os.getenv(session_var) if session_var else None)
             report["observed_hooks"] = observe(root, sid)
             if report["observed_hooks"] != ["pre", "post"]:
                 raise ValueError("Incomplete hook evidence. Check host traces and approval.")

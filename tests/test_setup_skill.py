@@ -84,14 +84,20 @@ def test_invalid_hooks_and_missing_mcp_fail_without_repair(project):
     assert json.loads(hooks.read_text()) == data
 
 
-def test_observer_ignores_other_threads_and_stale_phases(project):
-    invoke(project, "--init")
+@pytest.mark.parametrize("client,override", [("codex", False), ("claude", False), ("claude", True)])
+def test_observer_ignores_other_threads_and_stale_phases(project, monkeypatch, client, override):
+    invoke(project, "--init", client=client)
+    monkeypatch.setenv("CODEX_THREAD_ID", "current" if client == "codex" else "other")
+    monkeypatch.setenv("CLAUDE_CODE_SESSION_ID", "current" if client == "claude" and not override else "other")
+    folder_name = ".claude" if client == "claude" else ".agents"
+    script = project / folder_name / "skills/thinspec-setup/scripts/setup.py"
+    flags = ["--session", "current"] if override else []
     folder = project / ".thinspec/sessions"
     folder.mkdir(exist_ok=True)
     current = folder / "current.json"
     current.write_text(json.dumps(dict(last_kind="pre", last_ts=time.time()-30)))
-    with subprocess.Popen([sys.executable, str(SCRIPT), "--root", str(project), "--client", "codex",
-                           "--watch", "--session", "current"], text=True, stdout=subprocess.PIPE) as proc:
+    with subprocess.Popen([sys.executable, str(script), "--root", str(project), "--client", client,
+                           "--watch", *flags], text=True, stdout=subprocess.PIPE) as proc:
         assert json.loads(proc.stdout.readline())["watching"] == "current"
         for name, kind in [("other", "pre"), ("current", "post"), ("current", "pre"), ("other", "post")]:
             (folder / (name + ".json")).write_text(json.dumps(dict(last_kind=kind, last_ts=time.time())))
@@ -109,3 +115,13 @@ def test_external_hooks_are_reported_but_untouched(project):
     hooks.write_text(original)
     assert invoke(project, "--init")["possible_extra_hooks"] == [str(hooks)]
     assert hooks.read_text() == original
+
+
+def test_claude_observer_requires_claude_session(project, monkeypatch):
+    invoke(project, "--init", client="claude")
+    monkeypatch.delenv("CLAUDE_CODE_SESSION_ID", raising=False)
+    monkeypatch.setenv("CODEX_THREAD_ID", "wrong-host")
+    result = invoke(project, "--watch", client="claude", success=False)
+    assert "actual current session ID" in result["error"]
+    assert result["local_ok"] and not result["observed_hooks"]
+    assert result["live_mcp"] == "unverified"

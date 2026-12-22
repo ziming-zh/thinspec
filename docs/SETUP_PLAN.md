@@ -9,7 +9,7 @@ A new user pastes the existing README request into their project chat. They lear
 1. **Welcome.** Name the target and explain the benefit in one sentence. “I’ll set up ThinSpec in `<project>` so you can review the design and follow my work in the project view.”
 2. **Install quietly.** Ask about scope only if the target is ambiguous. Keep the agent in the current project and chat whenever possible.
 3. **Ask only for a needed action.** Explain the benefit, where to click and how to continue. “To track edits and test runs in this project, review ThinSpec in **Settings → Hooks**. Approve only the hooks you trust, then reply **Done** here.”
-4. **Verify and show the project.** Recheck in the same chat. Provide a verified viewer link. In Codex, use the verified link immediately when panel visibility is unknown. Keep the user’s goal across any handoff.
+4. **Verify and show the project.** Recheck in the same chat. Provide a verified viewer link. In Codex and Claude Code, use the verified link immediately when panel visibility is unknown. Keep the user’s goal across any handoff.
 5. **Teach through one example.** After all applicable checks pass, show the fixed English introduction once. Use a real node if one exists. For an empty project, show a clearly labeled, unsaved example and ask one question about the user's goal. If the goal is known, ask about success instead. Wait for confirmation before writing a design.
 
 No tasks, implementation, synthetic events or trial consumption during setup. Keep project-level hooks, existing budgets, ledger semantics and approval boundaries. No new public `doctor` command. Keep the README prompt unchanged.
@@ -68,9 +68,9 @@ Select the client actually running tools. Handle user approvals and live tool ca
 
 - [ ] Use `thinspec init`. Verify the actual local execution folder, project settings, MCP registration and skills. Keep the user in their existing local thread when possible.
 - [ ] Guide pending server approval in the execution thread. Require matching live `overview` and current-thread pre/post events. A CLI connection check alone is insufficient.
-- [ ] Check the optional plugin separately. Show the native pane via `/thinspec` when available, plus the verified web viewer. Handle missing plugins and declined approval without looping.
+- [ ] Check the optional plugin separately. Show the native pane via `/thinspec` when available, plus the verified web viewer. Use the verified web view immediately when the pane is unavailable. Keep MCP approval and live tracking mandatory.
 
-**Release test:** Cover local CLI, Desktop local execution, a remote project needing local selection, pending MCP approval and missing plugin. Verify the agent never starts design while blocked.
+**Release test:** Verify that the observer uses the current Claude session even when a Codex thread ID is present. Cover local CLI, Desktop local execution, a remote project needing local selection, pending MCP approval and missing plugin. Verify the agent never starts design while blocked.
 
 ### P2 — Cursor
 

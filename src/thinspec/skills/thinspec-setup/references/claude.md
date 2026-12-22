@@ -1,9 +1,20 @@
 # Claude Code
 
-Use `--client claude` in the current local thread. If execution is remote, ask the user to select **Work locally** in this Project and choose the same folder. Do not install on another machine.
+Use `--client claude` and stay in this local Code thread. Check the actual working folder. In Projects, suggest **Work locally** for the target only if this thread cannot run there. Never install in a remote environment to fix a local connection.
 
-The installer uses `thinspec init`. For pending approval, point to the local server prompt or `/mcp`. “To show your design here, review the ThinSpec connection in this project. Tell me when you’re ready.” Respect refusal. Retry in this thread. A successful `claude mcp get thinspec` alone cannot confirm live access.
+## Connect in this thread
 
-Check ThinSpec in `claude plugin list --json`. For the native pane, use `/thinspec` with the enabled plugin. If missing and authorized, reuse the matching marketplace or register the persistent checkout with `claude plugin marketplace add --scope local "<checkout>"`, then `claude plugin install --scope local thinspec@thinspec`. Use `/reload-plugins` if needed. Confirm rendering or get explicit acceptance of the verified web view. Still require live tracking and MCP.
+- The setup script runs `thinspec init` when needed. Let Claude Code pick up the project hooks in `.claude/settings.json`. Do not ask for Codex-style hook approval or a restart by default.
+- For a pending `.mcp.json` prompt, stop with “To see your design in Claude, review the ThinSpec connection for **<project>**. If you trust it, approve it and reply **Done** here.” Respect refusal. After approval or `/thinspec-setup resume`, skip installation and recheck here.
+- Require ThinSpec `overview` from this thread for the correct project. If unavailable, check the local server prompt or `/mcp` where supported. For a listed, approved but disconnected server, try `/mcp reconnect thinspec` if available. A separate CLI probe cannot prove this thread is connected.
+- Verify fresh pre and post events for this session. For the observer, run the same script with `--watch` in a background Bash call. Once watching, run `pwd` in a separate foreground Bash call here and collect the observer result. Never use a subagent for this probe. If missing, check `/hooks` where available, disabled hooks and the host PATH. A missing SessionStart alone is expected after mid-session installation.
 
-Suggest another local thread only for a demonstrated loading problem. Resume with `/thinspec-setup` in that folder.
+Only for a persistent loading problem after these checks, ask once for a new local Code thread in the same folder with `/thinspec-setup resume`. If still blocked, explain the specific issue and stop. Never loop or start teaching while tracking or MCP is unverified.
+
+## Show the tree and teach
+
+After live checks pass, verify the web viewer. Check `claude plugin list --json` for the optional pane. If missing and authorized for installation, reuse the matching marketplace or add a persistent checkout of the requested revision with `claude plugin marketplace add --scope local "<checkout>"`, then `claude plugin install --scope local thinspec@thinspec`. Keep existing plugin choices on resume. Never register a temporary checkout or replace another marketplace.
+
+Open the enabled pane with `/thinspec` if supported. If only the user can invoke it, mention the shortcut alongside the viewer link. Suggest `/reload-plugins` only for a pending plugin change. Never claim the pane rendered without evidence.
+
+For setup or resume, immediately give the [English walkthrough](walkthrough.md) using the verified project tree. A missing plugin or uncertain pane visibility never needs a confirmation round. End with one design question.
