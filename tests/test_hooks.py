@@ -605,6 +605,33 @@ def test_a_codex_patch_into_the_record_is_refused_and_codex_is_never_asked_to_wa
     assert out is None or "deny" not in json.dumps(out)
 
 
+def test_codex_counts_the_run_not_the_cli_declaration(repo):
+    check = "node test.cjs terrain"
+    register = f"thinspec task start --parent instrument --title terrain --check test --check-cmd '{check}'"
+    task = repo.start_task(parent="instrument", title="terrain", check="test", check_cmd=check,
+                           budget={"trials": 1})
+
+    def post(command):
+        codex(repo, "PostToolUse", "Bash", {"command": ["/bin/zsh", "-lc", command]})
+
+    post(register)
+    post(f"echo '{check}'")
+    assert repo.task(task.id).trials == 0
+    post(check)
+    assert repo.task(task.id).trials == 1
+    post(check)
+    assert repo.task(task.id).trials == 2
+
+
+def test_registration_with_shell_separators_and_default_patterns(repo):
+    start_via_mcp(repo)
+    register = "thinspec --root . task add --title demo --check-cmd 'cd src && pytest -q'"
+    bash(repo, register, event="PostToolUse")
+    assert repo.task("T1").trials == 0
+    bash(repo, register + " && pytest -q", event="PostToolUse")
+    assert repo.task("T1").trials == 1
+
+
 def test_a_codex_command_that_exits_non_zero_is_a_failed_trial(repo):
     codex_start(repo, dict(START, check_cmd="pytest -q"))
     tid = [t for t in repo.state().tasks.values() if t.status == "active"][0].id
