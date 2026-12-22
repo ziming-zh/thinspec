@@ -35,4 +35,4 @@ python3 "$SKILL/scripts/setup.py" --root "$ROOT" --client "$CLIENT" --init
 
 ## 4. Start using the project
 
-For setup and resume, once local checks, approval, live tracking, applicable MCP and the project view are verified, read and deliver the [fixed English walkthrough](references/walkthrough.md) **in this same reply**. Use the verified web view if Codex or Claude panel visibility is unknown. Never end with a setup report, port details or a question about the UI. For diagnostics only, report the result and stop.
+For setup and resume, once local checks, approval, live tracking, applicable MCP and the project view are verified, deliver the fixed English introduction from [Codex](references/codex.md#first-design-conversation) for Codex or the [walkthrough](references/walkthrough.md) for other clients **in this same reply**. Use the verified web view if Codex or Claude panel visibility is unknown. Never end with a setup report, port details or a question about the UI. For diagnostics only, report the result and stop.

@@ -10,7 +10,7 @@ A new user pastes the existing README request into their project chat. They lear
 2. **Install quietly.** Ask about scope only if the target is ambiguous. Keep the agent in the current project and chat whenever possible.
 3. **Ask only for a needed action.** Explain the benefit, where to click and how to continue. “To track edits and test runs in this project, review ThinSpec in **Settings → Hooks**. Approve only the hooks you trust, then reply **Done** here.”
 4. **Verify and show the project.** Recheck in the same chat. Provide a verified viewer link. In Codex and Claude Code, use the verified link immediately when panel visibility is unknown. Keep the user’s goal across any handoff.
-5. **Teach through one example.** After all applicable checks pass, show the fixed English introduction once. Use a real node if one exists. For an empty project, show a clearly labeled, unsaved example and ask one question about the user's goal. If the goal is known, ask about success instead. Wait for confirmation before writing a design.
+5. **Introduce the design tree.** After all applicable checks pass, show the fixed English introduction once. Use a real node if one exists. For an empty Codex project, explain Core, Design, Components and automatic tracking, then ask what the user wants to build. Skip sample projects. If the goal is known, ask about success instead. Wait for confirmation before writing a design.
 
 No tasks, implementation, synthetic events or trial consumption during setup. Keep project-level hooks, existing budgets, ledger semantics and approval boundaries. No new public `doctor` command. Keep the README prompt unchanged.
 
@@ -79,7 +79,7 @@ Select the client actually running tools. Handle user approvals and live tool ca
 
 **Release test:** Check a fresh workspace, existing user hooks, nested roots and an unrelated workspace. Verify no Codex or Claude files are added.
 
-## First-use example to evaluate
+## First-use example for Claude Code and Cursor
 
 Use the fixed English walkthrough in the skill. The example below illustrates the same teaching pattern. Never create demo nodes in a user's project.
 
