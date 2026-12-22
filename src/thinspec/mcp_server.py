@@ -108,7 +108,8 @@ TOOLS: List[dict] = [
     },
     {
         "name": "task_start",
-        "description": "Start work on a task and set its budget. Either name a planned task, or give "
+        "description": "Start a leaf task first. Integration requires a completed task on each descendant leaf "
+                       "at its current version. Either name a planned task, or give "
                        "parent, title and check for a new one. The budget is your honest estimate in what a "
                        "person can judge: trials (runs of the check until the result is solid) and lines "
                        "(of code changed). Time is not budgeted. The user sees the budget and can change it. "

@@ -622,7 +622,7 @@ def test_codex_session_start_gets_the_protocol_and_the_graph(repo):
 def test_cursor_hooks_count_edits_trials_and_deny_state_edits(repo):
     from thinspec.install import wire_cursor
 
-    task = repo.start_task(parent="core", title="cursor task", check="pytest", check_cmd="pytest -q", budget={"trials": 3, "lines": 50})
+    task = repo.start_task(parent="instrument", title="cursor task", check="pytest", check_cmd="pytest -q", budget={"trials": 3, "lines": 50})
     tid = task.id
     repo.add_metric(tid, none=True)
 
