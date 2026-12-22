@@ -322,3 +322,122 @@ def test_init_codex_wires_hooks_the_mcp_server_and_the_rules_and_is_safe_to_run_
     assert cfg.startswith('model = "gpt-5"') and cfg.count("[mcp_servers.thinspec]") == 1
     assert 'THINSPEC_AGENT = "codex"' in cfg
     assert (tmp_path / ".codex" / "skills" / "thinspec-rules" / "SKILL.md").exists()
+
+
+def test_codex_only_onboarding_preserves_linked_setup_guide(tmp_path, capsys):
+    args = ["--root", str(tmp_path), "init", "--no-claude", "--codex"]
+    assert main(args) == 0
+    output = capsys.readouterr().out
+    assert "$thinspec-setup" in output and "Claude Code" not in output
+    assert "Settings > Hooks" in output and "/hooks" in output
+    assert not (tmp_path / ".claude").exists() and not (tmp_path / ".mcp.json").exists()
+    guide = tmp_path / ".agents/skills/thinspec-setup/SKILL.md"
+    assert guide.read_text().startswith("---\nname: thinspec-setup\n")
+    # Keep the first approval in this chat. Only a failed live check can warrant a handoff.
+    assert output.strip().endswith("$thinspec-setup")
+    assert output.index("Settings > Hooks") < output.index("same chat") < output.index("$thinspec-setup")
+    assert "new chat" not in output.lower()
+    assert "$thinspec-setup resume" in guide.read_text()
+    custom = tmp_path / "custom.md"
+    custom.write_text("Local walkthrough")
+    guide.unlink()
+    guide.symlink_to(custom)
+    ledger = tmp_path / ".thinspec/ledger.jsonl"
+    assert ledger.read_text() == ""
+    assert main(args) == 0
+    assert guide.is_symlink() and custom.read_text() == "Local walkthrough"
+    assert ledger.read_text() == ""
+    assert main(["--root", str(tmp_path), "status"]) == 0
+
+
+def test_init_keeps_manual_guide_before_client_steps(tmp_path, capsys):
+    for i, flags in enumerate([[], ["--no-claude"], ["--no-claude", "--codex"],
+                               ["--no-claude", "--cursor"], ["--no-claude", "--agents-md"],
+                               ["--codex"]]):
+        root = tmp_path / str(i)
+        root.mkdir()
+        assert main(["--root", str(root), "init", *flags]) == 0
+        guide, heading, steps = capsys.readouterr().out.partition("Next steps for your client:")
+        assert "Fill in abstraction/core.md" in guide
+        assert "thinspec node add <id> --parent core --title" in guide
+        assert "thinspec node add <id> --parent <design> --kind component --title" in guide
+        assert "thinspec status" in guide and "thinspec serve --open" in guide
+        assert bool(heading) == (flags != ["--no-claude"])
+        assert ("ThinSpec MCP server" in steps) == ("--no-claude" not in flags)
+        assert ("/thinspec-setup" in steps) == ("--no-claude" not in flags)
+        assert ("$thinspec-setup" in steps) == ("--codex" in flags)
+        assert ("Cursor:" in steps) == ("--cursor" in flags)
+        assert ("AGENTS.md" in steps) == ("--agents-md" in flags)
+
+
+def test_setup_guidance_tracks_selected_clients(tmp_path, capsys):
+    args = ["--root", str(tmp_path), "init"]
+    assert main(args + ["--no-claude", "--cursor"]) == 0
+    output = capsys.readouterr().out
+    assert ".cursor/hooks.json" in output and "Claude Code" not in output and "Codex" not in output
+    assert not (tmp_path / ".agents").exists()
+    assert main(args + ["--codex"]) == 0
+    output = capsys.readouterr().out
+    assert "/thinspec-setup" in output and "$thinspec-setup" in output
+    claude = tmp_path / ".claude/skills"
+    assert not (claude / "thinspec").exists()
+    assert (claude / "thinspec-setup/SKILL.md").read_bytes() == (
+        tmp_path / ".agents/skills/thinspec-setup/SKILL.md").read_bytes()
+
+
+def test_reinit_refreshes_setup_skill_for_each_client(tmp_path):
+    from thinspec.install import ASSETS
+
+    relative = "skills/thinspec-setup/SKILL.md"
+    expected = (ASSETS.parent / relative).read_bytes()
+    for client, flags in [(".claude", []), (".agents", ["--no-claude", "--codex"])]:
+        root = tmp_path / client
+        root.mkdir()
+        args = ["--root", str(root), "init", *flags]
+        assert main(args) == 0
+        guide = root / client / relative
+        guide.write_text("Old setup guide")
+        core = root / "abstraction/core.md"
+        core.write_text(core.read_text().replace("Core abstraction", "Keep this goal"))
+        ledger = root / ".thinspec/ledger.jsonl"
+        before = core.read_bytes(), ledger.read_bytes()
+        for _ in range(2):
+            assert main(args) == 0
+            assert guide.read_bytes() == expected
+            assert (core.read_bytes(), ledger.read_bytes()) == before
+
+
+def test_first_run_and_read_only_recheck_for_each_client(tmp_path, capsys):
+    from thinspec.install import ASSETS
+
+    guide = (ASSETS.parent / "skills/thinspec-setup/SKILL.md").read_bytes()
+    for host, flags, skills, config, hooks in [
+        ("codex", ["--no-claude", "--codex"], ".agents", ".codex/config.toml", ".codex/hooks.json"),
+        ("claude", [], ".claude", ".mcp.json", ".claude/settings.json"),
+    ]:
+        root = tmp_path / (host + " project")
+        root.mkdir()
+        (root / "nested/.git").mkdir(parents=True)
+        args = ["--root", str(root)]
+        assert main(args + ["init"] + flags) == 0
+        output = capsys.readouterr().out
+        assert ("continue in the same chat" in output) == (host == "codex")
+        assert ("Run /thinspec-setup" in output) == (host == "claude")
+        assert (root / skills / "skills/thinspec-setup/SKILL.md").read_bytes() == guide
+        assert "thinspec" in (root / config).read_text()
+        assert {"PreToolUse", "PostToolUse", "SessionStart", "Stop"} <= set(
+            json.loads((root / hooks).read_text())["hooks"])
+        assert not (root / "nested/.thinspec").exists()
+        core = root / "abstraction/core.md"
+        core.write_text(core.read_text().replace("Core abstraction", "Keep this goal"))
+        ledger = root / ".thinspec/ledger.jsonl"
+        before = [f.read_bytes() for f in (core, ledger, root / config, root / hooks)]
+        for _ in range(2):
+            assert main(args + ["check"]) == 0
+            assert main(args + ["status"]) == 0
+            assert "Keep this goal" in capsys.readouterr().out
+            assert main(args + ["state"]) == 0
+            state = json.loads(capsys.readouterr().out)
+            assert state["repo"] == root.name and state["tasks"] == []
+        assert before == [f.read_bytes() for f in (core, ledger, root / config, root / hooks)]
+        assert ledger.read_bytes() == b""

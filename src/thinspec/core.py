@@ -335,6 +335,23 @@ class Repo:
         self.ledger.append_with(build)
         return made[0]
 
+    def _require_leaf_results(self, parent: str) -> None:
+        nodes = self.nodes()
+        branches = {n.parent for n in nodes.values()}
+        if parent not in branches:
+            return
+        state = self.state()
+        done = {t.parent for t in state.tasks.values() if t.status == "done"
+                and t.start_seq > state.version_seq.get(t.parent, -1)}
+        missing = [leaf for leaf in nodes if leaf not in branches and leaf not in done
+                   and any(n.id == parent for n in store.chain(nodes, leaf))]
+        if missing:
+            raise ThinSpecError(
+                "Before integration under '%s', complete a task for each unchecked leaf at its current "
+                "version: %s. Start with the leaf whose behavior you can check next."
+                % (parent, ", ".join(missing))
+            )
+
     def start_task(self, task_id: Optional[str] = None, parent: Optional[str] = None,
                    title: Optional[str] = None, check: Optional[str] = None,
                    check_cmd: Optional[str] = None, budget: Optional[dict] = None,
@@ -345,18 +362,22 @@ class Repo:
         Naming a task that is already open joins it: the acting session works on it
         from here on, next to whoever started it, and its budget stays as it is.
         """
-        if task_id and self.actor and self.task(task_id).status in OPEN:
-            self._log({"ev": "task_joined", "task": task_id, **({"major": True} if major else {})})
-            return self.task(task_id)
-        if not task_id:
+        if task_id:
+            task = self.task(task_id)
+            if self.actor and task.status in OPEN:
+                self._log({"ev": "task_joined", "task": task_id, **({"major": True} if major else {})})
+                return self.task(task_id)
+            if task.status != "planned":
+                raise ThinSpecError("Task %s is already %s." % (task_id, task.status))
+            self._require_leaf_results(task.parent)
+        else:
             if not parent:
                 raise ThinSpecError("Name the planned task to start, or give parent, title and check for a new one.")
             if not _budget(budget):
                 raise ThinSpecError("A task needs a budget before it starts: %s." % BUDGET_ASK)
+            self._require_leaf_results(parent)
             task_id = self.plan_task(parent, title or "", check or "", check_cmd, round_id=round_id)
-        task = self.task(task_id)
-        if task.status != "planned":
-            raise ThinSpecError("Task %s is already %s." % (task_id, task.status))
+            task = self.task(task_id)
         new_budget = _budget(budget)
         if not new_budget and not task.budget:
             raise ThinSpecError("Task %s has no budget yet. Give %s." % (task_id, BUDGET_ASK))

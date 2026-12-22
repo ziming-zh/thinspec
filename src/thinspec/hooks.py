@@ -312,6 +312,27 @@ def _exit_failed(response) -> bool:
     return False
 
 
+def _check_commands(cmd: str) -> str:
+    """Ignore check declarations and printed examples, keeping adjacent shell commands."""
+    if not re.search(r"\b(thinspec|echo|printf)\b", cmd):
+        return cmd
+    # Skip quoted arguments as a unit: --check-cmd 'cd src && pytest' is one argument.
+    parts = []
+    start = 0
+    for token in re.finditer(r"""'[^']*'|"(?:\\.|[^"\\])*"|\\.|[;&|\n]|\Z""", cmd):
+        if token.group().startswith(("'", '"', "\\")):
+            continue
+        part = cmd[start:token.start()]
+        start = token.end()
+        declaration = re.search(r"\bthinspec\s+(?:--root(?:=|\s+).+?\s+)?task\s+(?:start|add)\b", part)
+        printed = re.match(r"\s*(?:\S*sh\s+-\w*c\s+)?(?:echo|printf)\b", part)
+        if not (declaration or printed):
+            parts.append(part)
+        parts.append(token.group())  # Preserve separators for exact checks.
+    return "".join(parts)
+
+
+
 def is_trial(cmd: str, task: Task, cfg: dict) -> bool:
     """Is this Bash command one run of the task's check?"""
     norm = " ".join((cmd or "").split())
@@ -423,6 +444,7 @@ def _pre(repo: Repo, sid: str, payload: dict, now: float, agent: str) -> Optiona
                            "Approve only if it is your call.",
                            "ran `%s`" % " ".join(cmd.split())[:200],
                            "verdict" if re.search(r"\bthinspec\s+task\s+decide\b", cmd) else "change")
+            cmd = _check_commands(cmd)
             kept = repo.kept_check_matching(task, cmd) if task else None
             if task and (kept or is_trial(cmd, task, cfg)):
                 stop = _budget_stop(repo, task, pending)
@@ -513,6 +535,7 @@ def _post(repo: Repo, sid: str, payload: dict, now: float, failed: bool, agent: 
         if tool == "Bash":
             cmd = _command(ti)
             failed = failed or _exit_failed(payload.get("tool_response"))
+            cmd = _check_commands(cmd)
             kept = repo.kept_check_matching(task, cmd) if task else None
             if kept:
                 # A comparison or retained check runs apart from the task's trials.

@@ -2,6 +2,7 @@
 from __future__ import annotations
 
 import json
+import shlex
 import shutil
 from pathlib import Path
 from typing import List
@@ -97,6 +98,7 @@ def _is_ours(group) -> bool:
 def _cursor_hook_command() -> str:
     exe = shutil.which("thinspec")
     if exe:
+        exe = shlex.quote(exe)
         return "if command -v thinspec >/dev/null 2>&1; then thinspec hook --agent cursor; elif [ -x %s ]; then %s hook --agent cursor; fi" % (exe, exe)
     return "if command -v thinspec >/dev/null 2>&1; then thinspec hook --agent cursor; fi"
 
@@ -122,7 +124,26 @@ def wire_cursor(root: Path) -> List[str]:
         hooks[event] = [g for g in hooks.get(event) or [] if not _is_ours(g)] + entries
     _write_json(hooks_path, data)
     done.append(".cursor/hooks.json     hooks that count Cursor's work and enforce budgets")
+    done += _install_setup_skill(root, ".cursor")
     return done
+
+
+def _install_setup_skill(root: Path, client_dir: str) -> List[str]:
+    relative = Path(client_dir) / "skills" / "thinspec-setup"
+    folder = root / relative
+    if (folder / "SKILL.md").is_symlink():
+        return []  # Leave a separately managed guide and its helpers together.
+    source = ASSETS.parent / "skills" / "thinspec-setup"
+    files = [Path("SKILL.md"), Path("scripts/setup.py")]
+    files += sorted(path.relative_to(source) for path in (source / "references").glob("*.md"))
+    for name in files:
+        target = folder / name
+        if target.resolve() != root.resolve() / relative / name:
+            raise ThinSpecError(f"Cannot update linked setup skill at {target}")
+        target.parent.mkdir(parents=True, exist_ok=True)
+        if target.resolve() != (source / name).resolve():
+            shutil.copyfile(source / name, target)
+    return [f"{relative}/SKILL.md  first-use guide and setup script"]
 
 
 def wire_claude_code(root: Path) -> List[str]:
@@ -168,6 +189,7 @@ def wire_claude_code(root: Path) -> List[str]:
     skill_path.parent.mkdir(parents=True, exist_ok=True)
     skill_path.write_text((ASSETS / "SKILL.md").read_text(encoding="utf-8"), encoding="utf-8")
     done.append(".claude/skills/%s/SKILL.md  the rules the agent works by" % SKILL_NAME)
+    done += _install_setup_skill(root, ".claude")
     return done
 
 
@@ -211,6 +233,7 @@ def wire_codex(root: Path) -> List[str]:
     skill_path.parent.mkdir(parents=True, exist_ok=True)
     skill_path.write_text((ASSETS / "SKILL.md").read_text(encoding="utf-8"), encoding="utf-8")
     done.append(".codex/skills/%s/SKILL.md  the rules the agent works by" % SKILL_NAME)
+    done += _install_setup_skill(root, ".agents")
     return done
 
 

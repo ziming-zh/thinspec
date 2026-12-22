@@ -20,6 +20,34 @@ def test_task_needs_a_check_and_a_budget(repo):
     assert repo.state().tasks == {}                      # nothing half-created
 
 
+def test_integration_needs_current_leaf_results(repo, clock):
+    repo.add_node("probe", "Probe", "instrument", "Observe.", ["One sample."], kind="component")
+    repo.add_node("report", "Report", "core", "Display.", ["One report."])
+    with pytest.raises(ThinSpecError, match="probe"):
+        start(repo, parent="core")
+    assert not repo.state().tasks
+
+    planned = repo.plan_task("core", "Integrate", "report shows sample", budget=BUDGET)
+    probe = start(repo, parent="probe")
+    with pytest.raises(ThinSpecError, match="probe"):
+        repo.start_task(planned)
+    repo.done_task(probe, "One sample.")
+    repo.done_task(start(repo, parent="instrument"), "Probe integrated.")  # report is outside this branch
+    with pytest.raises(ThinSpecError, match="report"):
+        repo.start_task(planned)
+    assert repo.task(planned).status == "planned"
+
+    repo.done_task(start(repo, parent="report"), "One report.")
+    # The version changes in the same second as the previous result.
+    repo.revise("probe", "New sampling rule", decision=True)
+    with pytest.raises(ThinSpecError, match="probe"):
+        repo.start_task(planned)
+    repo.done_task(start(repo, parent="probe"), "New sampling rule passed.")
+    clock.step(1)
+    repo.revise("probe", "Clearer wording")
+    assert repo.start_task(planned).status == "active"
+
+
 def test_comparison_is_inherited_exact_and_must_pass_after_latest_edit(repo):
     node = repo.node("instrument")
     cmd = "thinspec compare --fixture 'reads  A.json' --baseline 'python old.py' --candidate 'python new.py'"
@@ -559,8 +587,8 @@ def test_a_round_of_work_is_raised_once_and_not_after_the_node_was_verified(repo
 
 def test_a_node_moved_up_a_level_keeps_its_text_and_puts_the_nodes_next_to_it_up_to_be_verified(repo):
     repo.add_node("probe", "Probe", "instrument", "Measure the transfer.", ["holds"])
-    repo.add_node("gauge", "Gauge", "probe", "Read one probe.", ["holds"])
     tid = start(repo, parent="probe")
+    repo.add_node("gauge", "Gauge", "probe", "Read one probe.", ["holds"])
     before = repo.node("probe").path.read_text()
 
     assert repo.move_node("probe", "core", "every design measures the transfer, not only this one") == "instrument"

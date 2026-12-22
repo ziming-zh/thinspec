@@ -12,7 +12,9 @@ The failure this setup exists to prevent: an agent given a task under a wrong de
 
 ## Before implementing
 
-1. Call `overview` to see the graph, then `context` for the node the work falls under. The invariants and bans of that node and of every node above it apply. A banned approach is not retried, even in a different layer or under a different name. If it looks like the only way forward, say so to the user.
+Use `overview` to plan each independently testable behavior under its most specific leaf, even when checks share a command. Start integration at the nearest common ancestor only after every leaf below it has a completed task for its current version.
+
+1. Call `context` for the selected parent. The invariants and bans of that node and of every node above it apply. A banned approach is not retried, even in a different layer or under a different name. If it looks like the only way forward, say so to the user.
 2. Call `task_start` with the parent node, a title, the check and a budget.
    - The check is what makes the task delegatable: a command, or a measurable criterion (for example "per-op overhead under 0.5% on workload X"). If the user gave no check, propose one and ask.
    - The budget is your honest estimate, stated in what a person can judge: trials (how many runs of the check until the result is solid) and lines (how many lines of code change, tests included). Time is measured, never budgeted. The user sees the budget and can change it; you do not wait for a confirmation. Don't pad it. An estimate that turns out wrong is the signal the user wants.
@@ -62,6 +64,8 @@ Other sessions may be working in this project at the same time, in this agent or
 
 Call `task_done` with the measured result, stated so that someone who never opens the code can judge it: what was measured, on what, and the number.
 
+Report any behavior the checks left unverified.
+
 ## The digest of a node
 
 The person does not read tasks: under a node they read its digest, a few lines in four parts. `features`: what the node can do now. `as_built`: where what is built departs from the node's story, and why. `reverts`: what was tried and turned back, and why. `positive` and `negative`: what runs of experiments came to, for and against. An ordinary check that passes is not a result.
@@ -99,6 +103,7 @@ The files in `abstraction/` are short on purpose. A change there, like a budget 
 - When a rule you learned under one node holds more generally, propose moving it up to the parent.
 - Write a node as one level of a story, in three short paragraphs: `**Motivation.**` why this level is needed, `**Challenge.**` what makes it hard, `**Approach.**` how it is done (`**Insight.**` for the core). Then the few invariants of that level, six at most, and the bans. Write only what belongs to the level: the core says nothing of components, a design names its components and stops, and a component holds the concrete reasons. When a node needs more, the rest belongs to a node under it; do not add to a long list.
 - Write nothing into the spec that is not there yet: no list of components a design might have. When you see that a design is carried out by less than it needs, tell the user in your message, in a line, what it lacks and why that follows from the design's story. When the user asks you to propose a component under a design (the pane's `+ Propose a component` button starts that sentence), answer in your message, or take what they wrote as the component. Add a component under that design, with its own short file, only once the user has said which one.
+- When you split a node or add nodes during development, check each new node against the implementation, earlier tasks and tests. For behavior already implemented, rerun the relevant tests or add the smallest missing acceptance check. Use the normal task, budget and metric workflow on the appropriate new leaf and record the actual result. Leave gaps visible. Never reassign past work, treat `node_verify` as task completion, or invent tasks or results to turn a node green.
 
 ## When to split a node, and when it is a leaf
 

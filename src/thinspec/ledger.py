@@ -127,6 +127,7 @@ class Task:
     started: Optional[str] = None
     ended: Optional[str] = None
     result: Optional[str] = None
+    start_seq: int = 0
     started_by: Optional[str] = None                        # the session that started it
     sessions: Dict[str, str] = field(default_factory=dict)  # session id -> ts of its latest work here
     edits: Dict[str, dict] = field(default_factory=dict)    # file -> {"session", "ts"} of its latest edit
@@ -242,6 +243,7 @@ class State:
     revised_at: Dict[str, str] = field(default_factory=dict)  # node id -> ts of last revision
     # Where in the record a node last changed, and where it was last read against the nodes
     # next to it: when it was added, revised, or recorded as still following.
+    version_seq: Dict[str, int] = field(default_factory=dict)  # decisions only, even within one second
     revised_seq: Dict[str, int] = field(default_factory=dict)
     read_seq: Dict[str, int] = field(default_factory=dict)
     # A round of work under a node ended: node id -> {"seq", "task", "after"} of the latest one.
@@ -345,6 +347,7 @@ def replay(events: List[dict]) -> State:
         elif kind == "task_started" and task:
             task.status = "active"
             task.started = ev.get("ts")
+            task.start_seq = seq
             task.started_by = sid or None
             task.review_check = bool(ev.get("review_check"))
             if ev.get("budget"):
@@ -421,6 +424,7 @@ def replay(events: List[dict]) -> State:
         elif kind == "node_revised" and ev.get("node"):
             if not ev.get("edit"):  # a rewording decides nothing: the node's health is as it was
                 st.revised_at[ev["node"]] = ev.get("ts", "")
+                st.version_seq[ev["node"]] = seq
             st.revised_seq[ev["node"]] = st.read_seq[ev["node"]] = seq
         elif kind in ("node_added", "node_verified") and ev.get("node"):
             st.read_seq[ev["node"]] = seq
@@ -447,7 +451,7 @@ def replay(events: List[dict]) -> State:
             for past in st.timeline:
                 if past.get("node") == old:
                     past["node"] = new
-            for seen in (st.revised_at, st.revised_seq, st.read_seq, st.due, st.left, st.digest):
+            for seen in (st.revised_at, st.version_seq, st.revised_seq, st.read_seq, st.due, st.left, st.digest):
                 if old in seen:
                     seen[new] = seen.pop(old)
         elif kind == "node_digest" and ev.get("node"):

@@ -6,6 +6,43 @@ The name is the method: people hold a thin spec, and agents write everything ben
 
 ThinSpec is not a separate app, and it never calls a model. It is an extension that lives inside the coding agent you already use: the agent reads it, is gated by it, and shows it to you in its own interface.
 
+## Start with your agent
+
+Open your project and paste this into your coding agent's chat.
+
+```text
+Install ThinSpec from https://github.com/ziming-zh/thinspec and set it up for this project.
+Check setup first. If I need to do anything, stop there and tell me how.
+Once setup passes, help me get started without writing code.
+```
+
+Agents installing from this repository should follow the [setup skill](src/thinspec/skills/thinspec-setup/SKILL.md) from the requested revision.
+
+### Set up from a terminal
+
+Install once with Python 3.9+ and Git. Use `uv tool install .` from a local ThinSpec checkout to try that version.
+
+```bash
+uv tool install git+https://github.com/ziming-zh/thinspec.git
+thinspec --version
+```
+
+In the **target project root**, run the command for your client.
+
+| Client | Run once per project | Open your first view |
+|---|---|---|
+| [Codex](#codex) | `thinspec init --no-claude --codex` | Review hooks first, then use the message below. |
+| [Claude Code](#install) | `thinspec init` | Run `/thinspec-setup` for the tour. The optional plugin provides `/thinspec`. |
+| Cursor | `thinspec init --no-claude --cursor` | Run `thinspec serve --open` for the live graph. |
+
+**Codex** — Stay in the same chat. Review this project's ThinSpec hooks in **Settings → Hooks** (CLI `/hooks`) and approve only those you trust. Tell the agent “Done” to check tracking and both views. If you installed from a terminal, send `$thinspec-setup` in the project chat.
+
+**Claude Code** — Stay in the current local thread. In Claude Projects, choose **Work locally** for the target folder if needed. Review any pending MCP approval inside the execution thread. Run `/thinspec-setup` for live checks and the web viewer. The separate [Claude plugin](#install) provides the `/thinspec` pane.
+
+**What should I see?** A fresh project starts with a placeholder core. Ask the agent to propose the project's goal and one rule you can check. In an existing project, select a node to read its rules. When a task exists, inspect its check and estimated trials. Each run of the designated check uses a trial.
+
+**No panel?** Run `thinspec status` in the target project. If the graph looks right, use `thinspec serve --open` for a live browser view while you check whether the agent loaded the MCP server. Stop the viewer with Ctrl+C. A visible graph confirms you can read the project. Verify automatic tracking separately with `thinspec show T1` after the first agent edit, substituting your actual task ID.
+
 ## Why
 
 Coding agents made code cheap. They did not make the abstraction any easier, and they made a wrong one quiet: **an agent given a task under a wrong design will usually make it work anyway.** It patches around the design until every check passes. Nothing fails and nothing is reported, so a wrong abstraction is now a silent failure. ThinSpec treats it as one: it does not wait for it to show, it goes and looks, and it asks you for what only you know.
