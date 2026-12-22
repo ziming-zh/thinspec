@@ -8,18 +8,20 @@ ThinSpec is not a separate app, and it never calls a model. It is an extension t
 
 ## Start with your agent
 
-Open the project you want to manage. Attach the [setup skill](src/thinspec/skills/thinspec-setup/SKILL.md) to the project chat and paste this request.
+Open your project and paste this into your coding agent's chat.
 
-> Use the attached skill to set up ThinSpec here. Open the graph, show me one design decision and suggest a first check. Leave implementation for later.
-
-If you have a local checkout, give the agent the local file instead. To try the skill before installing the CLI, copy just the [thinspec-setup folder](src/thinspec/skills/thinspec-setup) into your project's `.agents/skills/` for Codex or `.claude/skills/` for Claude Code. The guide can help install the CLI and configure the project. Automatic counting requires working hooks.
+```text
+Install ThinSpec from the feat/first-run-onboarding branch of
+https://github.com/ziming-zh/thinspec and set it up for this project.
+I'm new to ThinSpec. Walk me through how to use it before we start coding.
+```
 
 ### Set up from a terminal
 
 Install once with Python 3.9+ and Git. Use `uv tool install .` from a local ThinSpec checkout to try that version.
 
 ```bash
-uv tool install git+https://github.com/ziming-zh/thinspec.git
+uv tool install git+https://github.com/ziming-zh/thinspec.git@feat/first-run-onboarding
 thinspec --version
 ```
 
