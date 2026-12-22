@@ -1,0 +1,68 @@
+<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" viewBox="0 0 1280 300" width="1280" height="300" role="img" aria-labelledby="title desc">
+  <title id="title">ThinSpec</title>
+  <desc id="desc">A single point branches into a luminous tree of design decisions.</desc>
+  <defs>
+    <linearGradient id="night" x2="1" y2=".35">
+      <stop stop-color="#08111e"/><stop offset=".6" stop-color="#091c22"/><stop offset="1" stop-color="#05121c"/>
+    </linearGradient>
+    <radialGradient id="aura">
+      <stop stop-color="#00e5ab" stop-opacity=".18"/><stop offset="1" stop-color="#04cabc" stop-opacity="0"/>
+    </radialGradient>
+    <linearGradient id="ink">
+      <stop stop-color="#64bbff"/><stop offset=".5" stop-color="#50ffe2"/><stop offset="1" stop-color="#00efab"/>
+    </linearGradient>
+    <pattern id="mesh" width="24" height="24" patternUnits="userSpaceOnUse">
+      <circle cx="12" cy="6" r="1" fill="#7abac9" opacity=".23"/>
+    </pattern>
+    <filter id="glow" x="-80%" y="-80%" width="260%" height="260%">
+      <feGaussianBlur stdDeviation="5"/>
+    </filter>
+    <g id="leaf" fill="#3fffd1">
+      <circle r="10" filter="url(#glow)" opacity=".55"/><circle r="4"/><circle r="1.9" fill="white"/>
+    </g>
+    <g id="joint">
+      <circle r="16" fill="#0dd9bf" opacity=".35" filter="url(#glow)"/>
+      <circle r="10" fill="#081b24" stroke="#53efdc" stroke-width="1.6"/><circle r="4" fill="#b6fff2"/>
+    </g>
+    <path id="fan" d="M580 150 C727 150 713 58 862 58 S981 24 1100 24 M862 58 C949 58 1004 88 1155 88 M580 150 H1198 M580 150 C727 150 713 242 862 242 S981 276 1100 276 M862 242 C949 242 1004 212 1155 212"/>
+    <g id="echo" fill="none" stroke="url(#ink)" stroke-width=".85">
+      <use xlink:href="#fan" transform="translate(0 9) scale(1 .94)"/>
+      <use xlink:href="#fan" transform="translate(0 18) scale(1 .88)"/>
+      <use xlink:href="#fan" transform="translate(0 27) scale(1 .82)"/>
+      <use xlink:href="#fan" transform="translate(0 36) scale(1 .76)"/>
+    </g>
+    <style>
+      @media (prefers-reduced-motion:no-preference) {
+        .signal {animation:trace 3.6s ease-in-out both}
+        @keyframes trace {from{stroke-dashoffset:60;opacity:0} 15%,80%{opacity:1} to{stroke-dashoffset:-680;opacity:0}}
+      }
+    </style>
+  </defs>
+  <rect width="1280" height="300" rx="20" fill="url(#night)"/>
+  <ellipse cx="835" cy="150" rx="440" ry="235" fill="url(#aura)"/>
+  <rect width="1280" height="300" rx="20" fill="url(#mesh)"/>
+  <g stroke="#65d8cd" opacity=".45" fill="none">
+    <path d="M32 46V32H46 M1234 32H1248V46 M32 254V268H46 M1234 268H1248V254"/>
+    <path stroke-dasharray="2 7" d="M879 0V300 M1105 0V300 M550 150H1280"/>
+  </g>
+  <!-- Hand-lettered wordmark, independent of installed fonts. -->
+  <g transform="translate(69 105) scale(1.04)" fill="none" stroke="#f2fbff" stroke-width="12">
+    <path d="M0 6H62 M31 6V78 M76 0V78 M76 47C76 11 118 11 118 43V78 M140 23V78 M162 23V78 M162 47C162 11 204 11 204 43V78"/>
+    <circle cx="140" cy="6" r="6.7" fill="#50f5ce" stroke="none"/>
+    <path stroke="#4df5c6" d="M271 19C262 -3 222 0 222 21C222 43 270 31 270 57C270 79 229 81 219 60 M290 23V98 M290 50C290 15 334 15 334 50S290 85 290 50 M391 64C378 84 349 77 349 50C349 17 393 15 393 49H350 M450 35C436 12 407 25 407 50C407 75 436 87 450 64" transform="translate(10 0)"/>
+  </g>
+  <g transform="translate(60 0) scale(.95 1)">
+    <use xlink:href="#echo" opacity=".28"/>
+    <use xlink:href="#echo" transform="translate(0 -48) scale(1 1.32)" opacity=".22"/>
+    <g fill="none">
+      <use xlink:href="#fan" stroke="url(#ink)" stroke-width="5" opacity=".55" filter="url(#glow)"/>
+      <use xlink:href="#fan" stroke="url(#ink)" stroke-width="2.1"/>
+      <use xlink:href="#fan" class="signal" stroke="#fff" stroke-width="3" stroke-dasharray="42 760" opacity="0"/>
+    </g>
+    <use xlink:href="#joint" x="862" y="58"/><use xlink:href="#joint" x="862" y="150"/><use xlink:href="#joint" x="862" y="242"/>
+    <use xlink:href="#leaf" x="1100" y="24"/><use xlink:href="#leaf" x="1155" y="88"/>
+    <use xlink:href="#leaf" x="1198" y="150"/><use xlink:href="#leaf" x="1155" y="212"/><use xlink:href="#leaf" x="1100" y="276"/>
+    <circle cx="580" cy="150" r="22" fill="#071a2c" stroke="#65bcff" stroke-width="2"/>
+    <circle cx="580" cy="150" r="13" fill="#72c7ff"/><circle cx="580" cy="150" r="32" stroke="#72c7ff" opacity=".32" fill="none"/>
+  </g>
+</svg>
