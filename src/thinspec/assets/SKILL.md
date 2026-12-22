@@ -10,9 +10,18 @@ This repository separates two things. People own the abstraction: a small graph 
 
 The failure this setup exists to prevent: an agent given a task under a wrong design will usually make it work anyway, with patches and special cases, and everything looks green. The cost shows up much later. So here, effort that runs past its estimate is treated as information about the design, and it goes to a person instead of being absorbed by more patching.
 
+## Choosing a task's parent
+
+Before `task_plan` or `task_start`, inspect the current tree with `overview`. Choose the parent by what the check proves.
+
+- For a single behavior, use the most specific existing leaf responsible for it. A design with no children is already a leaf.
+- When several components have independently testable outcomes, plan separate tasks under their respective leaves, even if they share a file or test command.
+- Use their nearest common ancestor for a check that genuinely tests their interaction. Read `context` for the affected components too. For example, checking a board's dimensions belongs under Board. Checking that a collision leaves the board unchanged can belong under the design shared by Board and Collision Detection.
+- Reuse an existing planned task by ID. Never move historical tasks or create duplicate tasks to change the tree's colors.
+
 ## Before implementing
 
-1. Call `overview` to see the graph, then `context` for the node the work falls under. The invariants and bans of that node and of every node above it apply. A banned approach is not retried, even in a different layer or under a different name. If it looks like the only way forward, say so to the user.
+1. Call `context` for the selected parent. The invariants and bans of that node and of every node above it apply. A banned approach is not retried, even in a different layer or under a different name. If it looks like the only way forward, say so to the user.
 2. Call `task_start` with the parent node, a title, the check and a budget.
    - The check is what makes the task delegatable: a command, or a measurable criterion (for example "per-op overhead under 0.5% on workload X"). If the user gave no check, propose one and ask.
    - The budget is your honest estimate, stated in what a person can judge: trials (how many runs of the check until the result is solid) and lines (how many lines of code change, tests included). Time is measured, never budgeted. The user sees the budget and can change it; you do not wait for a confirmation. Don't pad it. An estimate that turns out wrong is the signal the user wants.
@@ -61,6 +70,8 @@ Other sessions may be working in this project at the same time, in this agent or
 ## Finishing
 
 Call `task_done` with the measured result, stated so that someone who never opens the code can judge it: what was measured, on what, and the number.
+
+Before calling a whole design complete, compare the affected leaves with the actual checks and results. Report any unverified behavior. A completed integration task alone does not establish that every component meets its own requirements.
 
 ## The digest of a node
 
