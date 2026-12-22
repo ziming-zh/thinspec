@@ -60,7 +60,7 @@ Select the client actually running tools. Handle user approvals and live tool ca
 - [ ] Ask for review only when needed via Desktop Settings → Hooks or CLI `/hooks`. Never approve for the user. On “Done”, stay in the same thread. Use supported host refresh only when exposed. Do not promise automatic reload.
 - [ ] Require fresh PreToolUse and PostToolUse evidence in this thread plus a real `overview` matching the intended project. Two identical templates alone do not establish identity. Request `open_panel` and provide the verified live web viewer.
 - [ ] When only rendering is uncertain, ask whether the panel appeared. Offer web-only mode on explicit acceptance if unavailable. This never waives tracking checks.
-- [ ] If a verified loading problem persists, offer one same-project handoff. Only create a chat on explicit request. Otherwise provide `$thinspec-setup resume`. No reinstall, repeated approval or handoff loop.
+- [ ] If activation still fails after approval and a live check, show both options together once. Start a new chat in the same project folder or fully quit Codex and return to the original chat. Both paths use `$thinspec-setup resume`. Recheck without reinstalling, repeating approval or requesting another handoff.
 
 **Release test:** Start in a standalone empty folder with no ThinSpec ancestor. Repeat with an existing installation and with a nested folder. The earlier test6 run had a configured parent and cannot establish clean first-run behavior. Record same-chat success separately from fallback success.
 
