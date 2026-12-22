@@ -322,3 +322,35 @@ def test_init_codex_wires_hooks_the_mcp_server_and_the_rules_and_is_safe_to_run_
     assert cfg.startswith('model = "gpt-5"') and cfg.count("[mcp_servers.thinspec]") == 1
     assert 'THINSPEC_AGENT = "codex"' in cfg
     assert (tmp_path / ".codex" / "skills" / "thinspec-rules" / "SKILL.md").exists()
+
+
+def test_codex_only_onboarding_keeps_the_project_and_existing_setup_guide(tmp_path, capsys):
+    args = ["--root", str(tmp_path), "init", "--no-claude", "--codex"]
+    assert main(args) == 0
+    output = capsys.readouterr().out
+    assert "$thinspec-setup" in output and "Claude Code" not in output
+    assert not (tmp_path / ".claude").exists() and not (tmp_path / ".mcp.json").exists()
+    guide = tmp_path / ".agents/skills/thinspec-setup/SKILL.md"
+    assert guide.read_text().startswith("---\nname: thinspec-setup\n")
+    guide.write_text("Local walkthrough")
+    ledger = tmp_path / ".thinspec/ledger.jsonl"
+    assert ledger.read_text() == ""
+    assert main(args) == 0
+    assert guide.read_text() == "Local walkthrough"
+    assert ledger.read_text() == ""
+    assert main(["--root", str(tmp_path), "status"]) == 0
+
+
+def test_setup_guidance_tracks_selected_clients(tmp_path, capsys):
+    args = ["--root", str(tmp_path), "init"]
+    assert main(args + ["--no-claude", "--cursor"]) == 0
+    output = capsys.readouterr().out
+    assert ".cursor/hooks.json" in output and "Claude Code" not in output and "Codex" not in output
+    assert not (tmp_path / ".agents").exists()
+    assert main(args + ["--codex"]) == 0
+    output = capsys.readouterr().out
+    assert "/thinspec-setup" in output and "$thinspec-setup" in output
+    claude = tmp_path / ".claude/skills"
+    assert not (claude / "thinspec").exists()
+    assert (claude / "thinspec-setup/SKILL.md").read_bytes() == (
+        tmp_path / ".agents/skills/thinspec-setup/SKILL.md").read_bytes()

@@ -125,6 +125,16 @@ def wire_cursor(root: Path) -> List[str]:
     return done
 
 
+def _install_setup_skill(root: Path, client_dir: str) -> List[str]:
+    relative = Path(client_dir) / "skills" / "thinspec-setup" / "SKILL.md"
+    target = root / relative
+    if target.exists() or target.is_symlink():
+        return []  # Preserve a standalone copy or a user's customized guide.
+    target.parent.mkdir(parents=True, exist_ok=True)
+    shutil.copyfile(ASSETS.parent / "skills" / "thinspec-setup" / "SKILL.md", target)
+    return [f"{relative}  first-use guide and panel walkthrough"]
+
+
 def wire_claude_code(root: Path) -> List[str]:
     """Add hooks, the MCP server and the skill at project level. Safe to run twice."""
     done: List[str] = []
@@ -168,6 +178,7 @@ def wire_claude_code(root: Path) -> List[str]:
     skill_path.parent.mkdir(parents=True, exist_ok=True)
     skill_path.write_text((ASSETS / "SKILL.md").read_text(encoding="utf-8"), encoding="utf-8")
     done.append(".claude/skills/%s/SKILL.md  the rules the agent works by" % SKILL_NAME)
+    done += _install_setup_skill(root, ".claude")
     return done
 
 
@@ -211,6 +222,7 @@ def wire_codex(root: Path) -> List[str]:
     skill_path.parent.mkdir(parents=True, exist_ok=True)
     skill_path.write_text((ASSETS / "SKILL.md").read_text(encoding="utf-8"), encoding="utf-8")
     done.append(".codex/skills/%s/SKILL.md  the rules the agent works by" % SKILL_NAME)
+    done += _install_setup_skill(root, ".agents")
     return done
 
 

@@ -52,13 +52,22 @@ def cmd_init(args) -> int:
     print("ThinSpec is set up in %s" % root)
     for line in done:
         print("  %s" % (line if line.startswith("removed ") else "wrote %s" % line))
-    print("\nNext:")
-    print("  1. Fill in abstraction/core.md, then add designs, the decisions that set the direction:")
-    print("       thinspec node add <id> --parent core --title \"<the decision, in a plain sentence>\"")
-    print("     and under each the components that carry it out:")
-    print("       thinspec node add <id> --parent <design> --kind component --title \"<what it is>\"")
-    print("  2. Start Claude Code in this repo and approve the thinspec MCP server when asked.")
-    print("  3. See the graph: /thinspec in Claude Code (with the thinspec plugin), or thinspec status here.")
+    print("\nNext steps in %s" % root.resolve())
+    if args.codex:
+        print("  Codex: reopen this project, review project trust and hooks (/hooks), then ask:")
+        print('    "$thinspec-setup Open ThinSpec and walk me through this project."')
+        print("    In Codex Desktop, look for the panel or Open in side panel.")
+    if not args.no_claude:
+        print("  Claude Code: open this project and review the ThinSpec MCP server when prompted.")
+        print("    Run /thinspec-setup for a tour or /thinspec with the ThinSpec plugin for the pane.")
+    if args.cursor:
+        print("  Cursor: reopen this project and review .cursor/hooks.json.")
+    if args.agents_md:
+        print("  Ask your agent to read AGENTS.md. Without hooks, report work manually.")
+    print("  Run thinspec status to check the graph or thinspec serve --open for a live browser view.")
+    print("  Review the core goal and a rule before starting your first task.")
+    if args.codex or not args.no_claude or args.cursor:
+        print("  Verify automatic counting after your first task edit with thinspec show <task-id>.")
     return 0
 
 
@@ -448,7 +457,7 @@ def build_parser() -> argparse.ArgumentParser:
     p.add_argument("--root", help="repo to act on (default: found from the current directory)")
     sub = p.add_subparsers(dest="command")
 
-    s = sub.add_parser("init", help="set up ThinSpec in this repo and wire it into Claude Code")
+    s = sub.add_parser("init", help="set up ThinSpec (Claude Code by default, --no-claude --codex for Codex only)")
     s.add_argument("--no-claude", action="store_true", help="skip the Claude Code hooks, MCP entry and skill")
     s.add_argument("--codex", action="store_true",
                    help="also wire ThinSpec into Codex: .codex/hooks.json, the MCP server in .codex/config.toml, the rules")

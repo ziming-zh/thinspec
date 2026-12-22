@@ -6,6 +6,35 @@ The name is the method: people hold a thin spec, and agents write everything ben
 
 ThinSpec is not a separate app, and it never calls a model. It is an extension that lives inside the coding agent you already use: the agent reads it, is gated by it, and shows it to you in its own interface.
 
+## Start with your agent
+
+Open the project you want to manage. Attach the [setup skill](src/thinspec/skills/thinspec-setup/SKILL.md) to the project chat and paste this request.
+
+> Use the attached skill to set up ThinSpec here. Open the graph, show me one design decision and suggest a first check. Leave implementation for later.
+
+If you have a local checkout, give the agent the local file instead. To try the skill before installing the CLI, copy just the [thinspec-setup folder](src/thinspec/skills/thinspec-setup) into your project's `.agents/skills/` for Codex or `.claude/skills/` for Claude Code. The guide can help install the CLI and configure the project. Automatic counting requires working hooks.
+
+### Set up from a terminal
+
+Install once with Python 3.9+ and Git. Use `uv tool install .` from a local ThinSpec checkout to try that version.
+
+```bash
+uv tool install git+https://github.com/ziming-zh/thinspec.git
+thinspec --version
+```
+
+In the **target project root**, run the command for your client. Review any trust or hook prompts when reopening the project.
+
+| Client | Run once per project | Open your first view |
+|---|---|---|
+| [Codex](#codex) | `thinspec init --no-claude --codex` | Ask `$thinspec-setup Open ThinSpec and walk me through this project.` |
+| [Claude Code](#install) | `thinspec init` | Run `/thinspec-setup` for the tour. The optional plugin provides `/thinspec`. |
+| Cursor | `thinspec init --no-claude --cursor` | Run `thinspec serve --open` for the live graph. |
+
+**What should I see?** A fresh project starts with a placeholder core. Ask the agent to propose the project's goal and one rule you can check. In an existing project, select a node to read its rules. When a task exists, inspect its check and estimated trials. Each run of the designated check uses a trial.
+
+**No panel?** Run `thinspec status` in the target project. If the graph looks right, use `thinspec serve --open` for a live browser view while you check whether the agent loaded the MCP server. Stop the viewer with Ctrl+C. A visible graph confirms you can read the project. Verify automatic tracking separately with `thinspec show T1` after the first agent edit, substituting your actual task ID.
+
 ## Why
 
 Coding agents made code cheap. They did not make the abstraction any easier, and they made a wrong one quiet: **an agent given a task under a wrong design will usually make it work anyway.** It patches around the design until every check passes. Nothing fails and nothing is reported, so a wrong abstraction is now a silent failure. ThinSpec treats it as one: it does not wait for it to show, it goes and looks, and it asks you for what only you know.
@@ -85,7 +114,7 @@ The buttons do not record anything themselves. Each one starts a sentence in you
 
 ## Install
 
-ThinSpec has two parts: a small Python command (no dependencies, Python 3.9+) that holds all the logic, and a Claude Code plugin that draws it.
+For the Claude Code pane, add the optional plugin after installing the CLI. Skip steps you already completed in the [quick start](#start-with-your-agent).
 
 ```bash
 # 1. The command. It has to be on your PATH: Claude Code runs it as a hook.
@@ -97,12 +126,6 @@ cd your-project && thinspec init
 # 3. The pane, the line above the prompt and the /thinspec command that opens the pane.
 claude plugin marketplace add /path/to/this/repo
 claude plugin install thinspec@thinspec
-```
-
-Once this repository is on GitHub, step 3 is one line at the Claude Code prompt:
-
-```text
-/plugin install thinspec --marketplace <owner>/<repo>
 ```
 
 The pane works in the terminal, in the Code tab of the desktop app and in the VS Code extension (Claude Code 2.1.287 or later). Without the plugin everything else still works, and `thinspec status` prints the same graph in a terminal.
@@ -146,7 +169,7 @@ A task is ready to delegate once it has a **check**: a command, or a measurable 
 ```bash
 thinspec task add --parent offload --title "Schedule the offload to end before the peak" \
     --check "end <= t_peak - t_xfer holds on every step of workloads A and B" \
-    --check-cmd "make bench-offload" --trials 4 --patches 25 --minutes 90
+    --check-cmd "make bench-offload" --trials 4 --lines 150
 ```
 
 A budget you set while planning is not asked about again when the agent starts the task. With `--check-cmd`, only runs of that command count as trials; without it, common test commands (`pytest`, `go test`, `cargo test`, `make test`, …) count.
@@ -204,10 +227,12 @@ Today this holds for sessions that share a folder. Sessions in separate git work
 ## Codex
 
 ```bash
-cd your-project && thinspec init --codex
+cd your-project && thinspec init --no-claude --codex
 ```
 
-This writes, at project level:
+Omit `--no-claude` to configure both clients. Codex setup writes these project files.
+
+- `.agents/skills/thinspec-setup/SKILL.md` guides the first session. An existing copy is preserved.
 
 - `.codex/hooks.json`: the same hooks as in Claude Code (`thinspec hook --agent codex`). Codex runs shell commands as `Bash` and edits files with `apply_patch`; each file of a patch is counted with the lines it changes, and a command's exit code says whether a run of the check failed. Hooks the project already had are kept.
 - `.codex/config.toml`: the `thinspec` MCP server, between `# thinspec:start` and `# thinspec:end`.

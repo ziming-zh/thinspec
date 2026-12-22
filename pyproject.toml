@@ -33,7 +33,7 @@ thinspec = "thinspec.cli:main"
 where = ["src"]
 
 [tool.setuptools.package-data]
-thinspec = ["assets/*"]
+thinspec = ["assets/*", "skills/thinspec-setup/SKILL.md"]
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]
