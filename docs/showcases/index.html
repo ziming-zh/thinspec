@@ -1,0 +1,447 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>ThinSpec showcases</title>
+<meta name="claude:search" content="Scroll story for ThinSpec, which keeps the design of a system built by coding agents in a few hundred lines a person reads, in English and Mandarin. Shown on perfPatch, a live-patching runtime for distributed training: a self-drawing chart of code against design, a design tree that grows step by step, and three animated stories about a budget overrun, a system-wide rule, and a lesson carried across agent sessions. Warm off-white editorial landing page with large type and scroll animation.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Hanken+Grotesk:wght@400;500;600&family=Source+Serif+4:opsz,wght@8..60,400;8..60,500&family=IBM+Plex+Mono:wght@400;500&family=Noto+Sans+SC:wght@400;500&family=Noto+Serif+SC:wght@400;500&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;
+  --bg:light-dark(#eeece5,#141412);--ink:light-dark(#1b1b18,#ecebe5);--ink2:light-dark(#62605a,#a3a199);
+  --line:light-dark(#cfccc2,#34332f);--card:light-dark(#f6f5f0,#1c1c19);--gray:light-dark(#bdb9ad,#4c4a44);
+  --acc:light-dark(#d9480f,#ff7a3d);
+  --disp:"Hanken Grotesk","Noto Sans SC","PingFang SC",system-ui,sans-serif;
+  --serif:"Source Serif 4","Noto Serif SC","Songti SC",Georgia,serif;
+  --mono:"IBM Plex Mono","Noto Sans SC",ui-monospace,monospace}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html{scroll-behavior:smooth}
+body{margin:0;background:var(--bg);color:var(--ink);font:18px/1.6 var(--serif);overflow-x:clip}
+html.zh [lang=en],html:not(.zh) [lang=zh]{display:none!important}
+html.zh body{line-height:1.8}
+h1,h2,h3{font-family:var(--disp);font-weight:500;margin:0;letter-spacing:-.025em;line-height:1.02}
+p{margin:0}
+a{color:inherit}
+.wrap{max-width:1240px;margin:0 auto;padding-inline:24px}
+.mono{font:500 12.5px/1.4 var(--mono);text-transform:none;color:var(--ink2)}
+.acc{color:var(--acc)}
+a:focus-visible,button:focus-visible,summary:focus-visible{outline:2px solid var(--acc);outline-offset:3px}
+
+/* nav */
+nav{position:fixed;inset:0 0 auto;z-index:10;background:color-mix(in srgb,var(--bg) 85%,transparent);backdrop-filter:blur(8px)}
+nav .wrap{display:flex;align-items:center;gap:22px;height:58px}
+.brand{display:flex;align-items:center;gap:8px;font:600 18px var(--disp);text-decoration:none;margin-right:auto}
+nav a.l{font:500 15px var(--disp);text-decoration:none}
+nav a.l:hover{text-decoration:underline}
+#lang{font:500 14px var(--mono);background:none;border:1px solid var(--ink);color:var(--ink);border-radius:20px;padding:0 14px;min-height:36px;cursor:pointer}
+@media(max-width:640px){nav a.l{display:none}}
+
+/* hero */
+.hero{min-height:100svh;display:grid;grid-template-rows:1fr auto;padding-top:58px}
+.squig{width:100%;height:clamp(180px,32vh,330px);display:block}
+.squig path{fill:none;stroke:var(--ink);stroke-width:16;stroke-linecap:round;stroke-linejoin:round;stroke-dasharray:var(--len);stroke-dashoffset:var(--len);animation:draw 3.2s cubic-bezier(.6,.1,.2,1) .2s forwards}
+.squig path.calm{stroke:var(--acc);stroke-width:6;animation-delay:2.4s;animation-duration:1.4s}
+@keyframes draw{to{stroke-dashoffset:0}}
+.hero .wrap{display:grid;grid-template-columns:minmax(0,1.6fr) minmax(0,1fr);gap:40px;align-items:end;padding-bottom:9vh}
+.hero h1{font-size:clamp(46px,7.4vw,104px)}
+.hero .side{display:grid;gap:22px;padding-bottom:10px}
+.hero .side p{font-size:19px;max-width:30ch}
+.links{display:flex;gap:28px;flex-wrap:wrap}
+.links a{font:500 17px var(--disp);text-decoration:none;border-bottom:1.5px solid var(--ink);padding-bottom:3px}
+.links a::after{content:" →"}
+.fade{opacity:0;transform:translateY(14px);animation:up .9s ease 1.6s forwards}
+@keyframes up{to{opacity:1;transform:none}}
+@media(max-width:820px){.hero .wrap{grid-template-columns:1fr}}
+
+/* word reveal statement */
+.state{padding:22vh 0 16vh}
+.state h2{font-size:clamp(34px,5.2vw,72px);max-width:17ch}
+.state h2 .w{opacity:.14;transition:opacity .25s}
+.state h2 .w.on{opacity:1}
+.state .sub{margin-top:36px;font-size:20px;max-width:46ch;color:var(--ink2)}
+.state .sub b{color:var(--ink);font-weight:500}
+
+/* split sections */
+.split{display:grid;grid-template-columns:minmax(0,1.15fr) minmax(0,1fr);gap:56px;padding:12vh 0;align-items:center}
+.split.rev{grid-template-columns:minmax(0,1fr) minmax(0,1.15fr)}
+.split.rev .vis{order:2}
+.vis{background:var(--card);border-radius:4px;padding:26px;min-height:420px;display:grid;align-content:center;position:relative;overflow:hidden}
+.txt{display:grid;gap:20px;align-content:center}
+.txt h2{font-size:clamp(32px,4vw,54px)}
+.txt .lead{font-size:19px;color:var(--ink2)}
+.txt .lead b{color:var(--ink);font-weight:500}
+.verdict{font:500 19px/1.4 var(--disp);border-left:3px solid var(--acc);padding-left:16px}
+details{font-size:15px;color:var(--ink2)}
+summary{cursor:pointer;font:500 14px var(--mono);color:var(--ink);min-height:36px;display:flex;align-items:center;list-style:none}
+summary::after{content:" +";margin-left:6px}
+details[open] summary::after{content:" −"}
+details p{margin-top:6px}
+@media(max-width:860px){.split,.split.rev{grid-template-columns:1fr;gap:28px;padding:9vh 0}.split.rev .vis{order:0}.vis{min-height:340px}}
+
+/* chart */
+.big{display:flex;gap:34px;flex-wrap:wrap}
+.big div b{display:block;font:500 clamp(40px,5vw,64px)/1 var(--disp);letter-spacing:-.03em}
+.big div span{font:500 13px var(--mono);color:var(--ink2)}
+#cv{width:100%;height:340px;display:block}
+#cv text{font:12px var(--mono);fill:var(--ink2)}
+#cv .code{fill:none;stroke:var(--ink);stroke-width:3}
+#cv .area{fill:var(--gray);opacity:0;transition:opacity 1.2s ease 1.6s}
+#cv .des{fill:none;stroke:var(--acc);stroke-width:4}
+.in #cv .area{opacity:.45}
+#cv .dr{stroke-dasharray:var(--len);stroke-dashoffset:var(--len);transition:stroke-dashoffset 2.4s cubic-bezier(.5,0,.2,1)}
+.in #cv .dr{stroke-dashoffset:0}
+#cv .des.dr{transition-delay:1s}
+
+/* how: sticky tree + steps */
+.how{display:grid;grid-template-columns:minmax(0,1.1fr) minmax(0,1fr);gap:56px;padding-top:6vh}
+.how .vis{position:sticky;top:12vh;height:76vh;min-height:0}
+.how .steps{display:grid}
+.how .step{min-height:62vh;display:grid;align-content:center;gap:12px;opacity:.28;transition:opacity .4s}
+.how .step.on{opacity:1}
+.how .step h3{font-size:clamp(28px,3.4vw,42px)}
+.how .step p{font-size:19px;color:var(--ink2);max-width:34ch}
+.how .step:first-child{min-height:48vh}
+.tree svg{width:100%;height:100%}
+.tree .br{fill:none;stroke:var(--ink);stroke-width:3;stroke-dasharray:var(--len);stroke-dashoffset:var(--len);transition:stroke-dashoffset 1.4s ease}
+.tree .nd rect{fill:var(--bg);stroke:var(--ink);stroke-width:2}
+.tree .nd text,.tree .tk text{font:500 15px var(--disp);fill:var(--ink);text-anchor:middle}
+.tree .nd{opacity:0;transition:opacity .6s ease .8s}
+.tree .core rect{fill:var(--ink)}.tree .core text{fill:var(--bg);font:500 15px var(--disp);text-anchor:middle}
+.tree .core{opacity:0;transition:opacity .6s}
+.tree .tk,.tree .sig,.tree .stamp{opacity:0;transition:opacity .5s,transform .5s}
+.tree .tk rect{fill:var(--card);stroke:var(--ink2);stroke-dasharray:4 3}
+.tree .tk text{font:500 13px var(--mono)}
+.tree .sig circle{fill:none;stroke:var(--acc);stroke-width:3;transform-origin:center;transform-box:fill-box}
+.tree .stamp rect{fill:var(--acc)}.tree .stamp text{fill:#fff;font:600 13px var(--mono);text-anchor:middle}
+.tree[data-s="1"] .br,.tree[data-s="2"] .br,.tree[data-s="3"] .br,.tree[data-s="4"] .br{stroke-dashoffset:0}
+.tree[data-s] .core,.tree[data-s] .nd{opacity:1}
+.tree[data-s="2"] .tk,.tree[data-s="3"] .tk,.tree[data-s="4"] .tk{opacity:1}
+.tree[data-s="3"] .tk rect,.tree[data-s="4"] .tk rect{stroke:var(--acc);stroke-dasharray:none}
+.tree[data-s="3"] .tk text,.tree[data-s="4"] .tk text{fill:var(--acc)}
+.tree[data-s="3"] .sig{opacity:1}
+.tree[data-s="3"] .sig circle{animation:ping 1.4s ease-out infinite}
+.tree[data-s="4"] .stamp{opacity:1}
+@keyframes ping{from{transform:scale(.6);opacity:1}to{transform:scale(1.9);opacity:0}}
+@media(max-width:860px){.how{grid-template-columns:1fr}.how .vis{top:62px;height:46vh;z-index:2}.how .step{min-height:64vh;align-content:end;padding-bottom:8vh}}
+
+/* stories header */
+.chap{padding:16vh 0 4vh}
+.chap h2{font-size:clamp(40px,6vw,84px);max-width:14ch}
+
+/* story 1 bars */
+.ob{display:grid;gap:22px;padding:10px 6px}
+.ob .r{display:grid;gap:8px}
+.ob .r span{font:500 13px var(--mono);color:var(--ink2)}
+.ob .track{position:relative;height:46px}
+.ob .fill{position:absolute;inset:0 auto 0 0;width:0;background:var(--gray);transition:width 1.4s cubic-bezier(.5,0,.2,1)}
+.ob .fill.a{background:var(--acc);transition-delay:.9s;transition-duration:1.8s}
+.ob .num{position:absolute;right:0;top:50%;transform:translateY(-50%);font:500 30px var(--disp);opacity:0;transition:opacity .4s 2.6s}
+.ob .budl{position:absolute;top:-8px;bottom:-140px;border-left:2px dashed var(--ink);left:30.9%;opacity:0;transition:opacity .4s .9s}
+.ob .stamp{justify-self:start;font:600 14px var(--mono);color:#fff;background:var(--ink);padding:8px 14px;transform:rotate(-3deg) scale(.6);opacity:0;transition:all .4s cubic-bezier(.3,1.6,.5,1) 3s}
+.in .ob .fill.b{width:30.9%}.in .ob .fill.a{width:100%}.in .ob .num,.in .ob .budl{opacity:1}
+.in .ob .stamp{opacity:1;transform:rotate(-3deg) scale(1)}
+
+/* story 2 ripple */
+.rip svg{width:100%;height:auto}
+.rip .br{fill:none;stroke:var(--ink);stroke-width:3}
+.rip .pulse{fill:none;stroke:var(--acc);stroke-width:5;stroke-dasharray:60 400;stroke-dashoffset:60;opacity:0}
+.rip.in .pulse{animation:flow 3.2s ease-in infinite}
+.rip.in .pulse.p2{animation-delay:.25s}.rip.in .pulse.p3{animation-delay:.5s}
+@keyframes flow{0%{stroke-dashoffset:60;opacity:1}55%{stroke-dashoffset:-260;opacity:1}60%,100%{opacity:0;stroke-dashoffset:-260}}
+.rip .nd rect{fill:var(--bg);stroke:var(--ink);stroke-width:2}
+.rip .nd text{font:500 15px var(--disp);fill:var(--ink);text-anchor:middle}
+.rip .core rect{fill:var(--ink)}.rip .core text{fill:var(--bg)}
+.rip .rule{font:500 13px var(--mono);fill:var(--acc)}
+.rip .hit rect{stroke:var(--acc);stroke-width:3}
+.rip.in .hit rect{animation:hit 3.2s ease infinite}
+@keyframes hit{0%,45%{fill:var(--bg)}55%,85%{fill:color-mix(in srgb,var(--acc) 22%,var(--bg))}100%{fill:var(--bg)}}
+.rip .why{font:500 13px var(--mono);fill:var(--acc)}
+.mini{display:grid;gap:8px;margin-top:4px}
+.mini .r{display:grid;grid-template-columns:120px minmax(0,1fr) 30px;gap:12px;align-items:center;font:500 13px var(--mono);color:var(--ink2)}
+.mini i{display:block;height:12px;background:var(--gray);width:0;transition:width 1.2s ease}
+.mini i.a{background:var(--acc)}
+.mini b{font-weight:500;color:var(--ink);text-align:end}
+.mini b.a{color:var(--acc)}
+
+/* story 3 sessions */
+.ses svg{width:100%;height:auto}
+.ses .node{fill:none;stroke:var(--acc);stroke-width:6;stroke-linecap:round;stroke-dasharray:var(--len);stroke-dashoffset:var(--len);transition:stroke-dashoffset 2.4s ease}
+.ses .s{fill:none;stroke:var(--ink);stroke-width:3;stroke-linecap:round;opacity:0;transition:opacity .6s}
+.ses .c{stroke:var(--ink);stroke-width:2;stroke-dasharray:3 4;opacity:0;transition:opacity .6s}
+.ses .dot{fill:var(--acc);opacity:0;transition:opacity .4s}
+.ses text{font:500 13px var(--mono);fill:var(--ink2)}
+.ses text.h{font:500 15px var(--disp);fill:var(--ink)}
+.ses .g{opacity:0;transition:opacity .6s}
+.ses.in .node{stroke-dashoffset:0}
+.ses.in .g{opacity:1}.ses.in .g .s,.ses.in .g .c,.ses.in .g .dot{opacity:1}
+.ses.in .g1{transition-delay:.6s}.ses.in .g1 *{transition-delay:.6s}
+.ses.in .g2{transition-delay:1.4s}.ses.in .g2 *{transition-delay:1.4s}
+.ses.in .g3{transition-delay:2.2s}.ses.in .g3 *{transition-delay:2.2s}
+.tl{display:grid;gap:16px}
+.tl div{display:grid;grid-template-columns:110px minmax(0,1fr);gap:14px;font-size:17px}
+.tl .d{font:500 13px/1.6 var(--mono);color:var(--acc)}
+.tl q{display:block;quotes:none;font-style:italic;color:var(--ink2);margin-top:4px}
+@media(max-width:520px){.tl div{grid-template-columns:1fr;gap:2px}}
+
+/* end */
+.end{padding:22vh 0 10vh;display:grid;gap:34px}
+.end h2{font-size:clamp(40px,6.4vw,92px);max-width:15ch}
+footer{border-top:1px solid var(--line);padding:22px 0 46px}
+footer .wrap{display:flex;justify-content:space-between;gap:20px;flex-wrap:wrap}
+
+.rv{opacity:0;transform:translateY(22px);transition:opacity .9s ease,transform .9s ease}
+.rv.in{opacity:1;transform:none}
+@media(prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}.squig path,#cv .dr,.ses .node,.tree .br{stroke-dashoffset:0!important}.fade,.rv{opacity:1;transform:none}.state h2 .w{opacity:1}}
+</style>
+</head>
+<body>
+
+<nav><div class="wrap">
+  <a class="brand" href="#top"><svg width="22" height="22" viewBox="0 0 22 22" aria-hidden="true"><path d="M11 3v6M11 9 4 17M11 9l7 8M11 9v8" stroke="currentColor" stroke-width="2.2" fill="none" stroke-linecap="round"/><circle cx="11" cy="3.5" r="2.5" fill="currentColor"/></svg>ThinSpec</a>
+  <a class="l" href="#how"><span lang="en">How it works</span><span lang="zh">工作方式</span></a>
+  <a class="l" href="#stories"><span lang="en">Stories</span><span lang="zh">案例</span></a>
+  <a class="l" href="https://github.com/ziming-zh/thinspec"><span lang="en">Code</span><span lang="zh">代码</span></a>
+  <button id="lang" type="button"><span lang="en">中文</span><span lang="zh">EN</span></button>
+</div></nav>
+
+<header class="hero" id="top">
+  <svg class="squig" viewBox="0 0 1440 320" preserveAspectRatio="none" aria-hidden="true">
+    <path id="sq" d="M-20 150 C 90 60, 170 250, 260 170 S 360 40, 420 130 S 470 300, 560 230 S 640 70, 700 150 S 660 280, 760 250 S 900 60, 960 140 S 990 290, 1080 210 S 1150 40, 1230 120 S 1330 260, 1460 90"/>
+    <path id="cl" class="calm" d="M-20 300 L 1460 300"/>
+  </svg>
+  <div class="wrap">
+    <h1><span lang="en">Agents write the code.<br>You keep the design.</span><span lang="zh">代码交给 agent，<br>设计留在你手里。</span></h1>
+    <div class="side fade">
+      <p><span lang="en">ThinSpec keeps a large system's design in a few hundred lines a person can read, and makes every agent task answer to it.</span><span lang="zh">ThinSpec 把大型系统的设计控制在几百行内，人读得完；agent 的每个任务都要对照它来做。</span></p>
+      <div class="links"><a href="#how"><span lang="en">How it works</span><span lang="zh">工作方式</span></a><a href="https://github.com/ziming-zh/thinspec"><span lang="en">Code</span><span lang="zh">代码</span></a></div>
+    </div>
+  </div>
+</header>
+
+<section class="wrap state">
+  <h2 class="words"><span lang="en">Coding agents don't stop when the design goes wrong. They keep writing until the check turns green.</span><span lang="zh">设计走偏的时候，coding agent 不会停下来。它会一直写，直到检查变绿。</span></h2>
+  <p class="sub rv"><span lang="en">On a large system, no one reads all of it. Agents took perfPatch, a runtime that patches live multi-GPU training, to <b>17,099 lines</b> in under three weeks.</span><span lang="zh">大型系统的代码没人读得完。perfPatch 是一个给正在运行的多卡训练打补丁的系统，agent 不到三周就把它写到了 <b>17,099 行</b>。</span></p>
+</section>
+
+<section class="wrap split" id="chart">
+  <div class="vis rv" id="chartbox">
+    <svg id="cv" role="img" aria-label="perfPatch code lines against design lines, Nov 24 to Dec 22"></svg>
+  </div>
+  <div class="txt">
+    <div class="mono"><span lang="en">perfPatch · Nov 24 – Dec 22</span><span lang="zh">perfPatch · 11 月 24 日 – 12 月 22 日</span></div>
+    <h2 class="rv"><span lang="en">The code churned. The design stayed small.</span><span lang="zh">代码反复重写，设计始终很小。</span></h2>
+    <div class="big rv">
+      <div><b data-count="17099">0</b><span lang="en">lines of code, at the peak</span><span lang="zh">行代码（峰值）</span></div>
+      <div><b class="acc" data-count="304">0</b><span lang="en">lines of design, today</span><span lang="zh">行设计（现在）</span></div>
+    </div>
+    <p class="lead rv"><span lang="en">Agents grew the code, <b>cut it to 1,702 lines</b> when the owner stepped back, and rebuilt it. The design a person reads never left three hundred lines.</span><span lang="zh">agent 把代码写大，负责人决定退回时<b>删到 1,702 行</b>，又重新写起来。人要读的设计一直没离开三百行。</span></p>
+    <details class="rv"><summary><span lang="en">Notes</span><span lang="zh">说明</span></summary>
+      <p lang="en">Code is Python under <code>src/</code> at the last commit of each day; design is the node files under <code>abstraction/</code>. The Dec 16 drop: an in-process snapshot runtime cost more than it saved (a cold restart took 12 s; the in-process trial was only 15% faster).</p>
+      <p lang="zh">代码按每天最后一次提交统计 <code>src/</code> 下的 Python；设计是 <code>abstraction/</code> 下的节点文件。12 月 16 日的下跌：进程内快照那套机制得不偿失（冷重启只要 12 秒，进程内试验只快 15%）。</p></details>
+  </div>
+</section>
+
+<section class="wrap how" id="how">
+  <div class="vis tree" id="tree" data-s="0">
+    <svg viewBox="0 0 440 400" aria-hidden="true">
+      <path class="br" d="M220 78 C 220 140, 70 140, 70 200"/>
+      <path class="br" d="M220 78 C 220 140, 170 150, 170 200"/>
+      <path class="br" d="M220 78 C 220 140, 270 150, 270 200"/>
+      <path class="br" d="M220 78 C 220 140, 370 140, 370 200"/>
+      <g class="core"><rect x="170" y="40" width="100" height="40" rx="20"/><text x="220" y="66">core</text></g>
+      <g class="nd"><rect x="22" y="200" width="96" height="40" rx="6"/><text x="70" y="225" data-en="hot reload" data-zh="热更新"></text></g>
+      <g class="nd"><rect x="122" y="200" width="96" height="40" rx="6"/><text x="170" y="225" data-en="restart" data-zh="热重启"></text></g>
+      <g class="nd"><rect x="222" y="200" width="96" height="40" rx="6"/><text x="270" y="225" data-en="trials" data-zh="试验"></text></g>
+      <g class="nd"><rect x="322" y="200" width="96" height="40" rx="6"/><text x="370" y="225" data-en="numerics" data-zh="数值"></text></g>
+      <g class="sig"><circle cx="270" cy="306" r="44"/></g>
+      <g class="tk"><path d="M270 240 V 284" stroke="var(--ink2)" stroke-width="2" stroke-dasharray="4 3"/><rect x="200" y="284" width="140" height="44" rx="6"/><text x="270" y="312" data-en="T68 · 180 lines" data-zh="T68 · 180 行" data-en3="583 / 180 lines" data-zh3="583 / 180 行"></text></g>
+      <g class="stamp"><rect x="206" y="344" width="128" height="28" rx="3" transform="rotate(-4 270 358)"/><text x="270" y="363" transform="rotate(-4 270 358)" data-en="v10 · step back" data-zh="v10 · 退回"></text></g>
+    </svg>
+  </div>
+  <div class="steps">
+    <div class="step" data-s="1"><div class="mono"><span lang="en">How it works</span><span lang="zh">工作方式</span></div><h3><span lang="en">A tree of decisions</span><span lang="zh">一棵决定组成的树</span></h3><p><span lang="en">Each node is one design decision, with the rules it must keep and the bans it must never retry. People own this tree.</span><span lang="zh">每个节点是一个设计决定，写着要守的规则和不许再走的禁区。这棵树归人管。</span></p></div>
+    <div class="step" data-s="2"><h3><span lang="en">Tasks with a budget</span><span lang="zh">带预算的任务</span></h3><p><span lang="en">Before coding, an agent files its task under a node, with an honest estimate: how many runs of the check, how many lines.</span><span lang="zh">动手前，agent 把任务挂在一个节点下，并如实估计：检查要跑几次，要改多少行。</span></p></div>
+    <div class="step" data-s="3"><h3 class="acc"><span lang="en">A signal</span><span lang="zh">信号</span></h3><p><span lang="en">Over budget, a rule broken, or a check that could pass while the goal fails: the work stops and the question goes to a person.</span><span lang="zh">超了预算、违反了规则、检查可能骗人：工作停下，问题交给人。</span></p></div>
+    <div class="step" data-s="4"><h3 class="acc"><span lang="en">A decision, kept</span><span lang="zh">决定，并记下</span></h3><p><span lang="en">Extend, step back, or ban. The node changes, and its old version and the reason stay with it.</span><span lang="zh">继续、退回或禁止。节点随之改动，旧版本和理由都留在它身上。</span></p></div>
+  </div>
+</section>
+
+<section class="wrap chap" id="stories">
+  <div class="mono rv"><span lang="en">Three stories from perfPatch</span><span lang="zh">perfPatch 里的三个故事</span></div>
+  <h2 class="rv"><span lang="en">When the spec changed the system</span><span lang="zh">规格改变系统的时刻</span></h2>
+</section>
+
+<section class="wrap split">
+  <div class="vis rv" data-anim>
+    <div class="ob">
+      <div class="r"><span lang="en">Budget</span><span lang="zh">预算</span><div class="track"><div class="fill b"></div><div class="num" style="right:auto;left:calc(30.9% + 12px)">180</div><div class="budl"></div></div></div>
+      <div class="r"><span lang="en">Actual</span><span lang="zh">实际</span><div class="track"><div class="fill a"></div><div class="num acc" style="color:#fff;right:14px">583</div></div></div>
+      <div class="stamp"><span lang="en">→ step back</span><span lang="zh">→ 退回设计</span></div>
+    </div>
+  </div>
+  <div class="txt">
+    <div class="mono rv"><span lang="en">Story one · the overrun</span><span lang="zh">故事一 · 超预算</span></div>
+    <h2 class="rv"><span lang="en">An overrun became a design decision</span><span lang="zh">一次超预算，变成一次设计决定</span></h2>
+    <p class="lead rv"><span lang="en">A task budgeted at 180 lines took <b>583</b>. Asked why, the agent found it had made the design harder to save one step, and called its own advice <b>sunk cost</b>.</span><span lang="zh">一个预算 180 行的任务写了 <b>583</b> 行。被追问原因时，agent 发现自己为了省一步把设计搞复杂了，并承认先前的建议是<b>沉没成本</b>。</span></p>
+    <p class="verdict rv"><span lang="en">The owner stepped back to the simpler order: one more step per trial, two kinds of state to rewind instead of six.</span><span lang="zh">负责人退回到更简单的顺序：每次试验多一步，要倒回的状态从六样减到两样。</span></p>
+    <details class="rv"><summary><span lang="en">Notes</span><span lang="zh">说明</span></summary>
+      <p lang="en">Task T68 cut a trial from about 51 steps to 5. Running new code first meant rewinding code, GPU state, data, counters, random numbers and switches, and swapping code three times. The agent first proposed to extend, then wrote: “my main reason was that the code was already written and tested. That is really sunk cost.” Of 9 alarms so far, 7 ended in extend; this is the kind that matters.</p>
+      <p lang="zh">T68 要把一次试验从约 51 步压到 5 步。新代码先跑，就要倒回代码、GPU 状态、数据、计数、随机数和开关，代码换三次。agent 起初建议继续，被追问后写道："理由主要是代码已经写好、测过，这其实是沉没成本。"到目前为止 9 次告警里 7 次是继续，真正有价值的是这一类。</p></details>
+  </div>
+</section>
+
+<section class="wrap split rev">
+  <div class="vis rv rip" data-anim>
+    <svg viewBox="0 0 440 330" aria-hidden="true">
+      <path class="br" d="M220 86 C 220 150, 80 150, 80 210"/><path class="br" d="M220 86 C 220 150, 220 150, 220 210"/><path class="br" d="M220 86 C 220 150, 360 150, 360 210"/>
+      <path class="pulse" d="M220 86 C 220 150, 80 150, 80 210"/><path class="pulse p2" d="M220 86 C 220 150, 220 150, 220 210"/><path class="pulse p3" d="M220 86 C 220 150, 360 150, 360 210"/>
+      <g class="nd core"><rect x="170" y="46" width="100" height="40" rx="20"/><text x="220" y="72">core</text></g>
+      <text class="rule" x="220" y="30" text-anchor="middle" data-en="+ no rank waits because of perfPatch" data-zh="+ 任何 rank 都不因 perfPatch 等待"></text>
+      <g class="nd"><rect x="32" y="210" width="96" height="40" rx="6"/><text x="80" y="235" data-en="hot reload" data-zh="热更新"></text></g>
+      <g class="nd hit"><rect x="164" y="210" width="112" height="40" rx="6"/><text x="220" y="235" data-en="trial runner" data-zh="试验部件"></text></g>
+      <g class="nd"><rect x="312" y="210" width="96" height="40" rx="6"/><text x="360" y="235" data-en="restart" data-zh="热重启"></text></g>
+      <text class="why" x="220" y="284" text-anchor="middle" data-en="waits on every training step" data-zh="每个训练步都要等一次"></text>
+    </svg>
+  </div>
+  <div class="txt">
+    <div class="mono rv"><span lang="en">Story two · one rule for the whole system</span><span lang="zh">故事二 · 一条全系统的规则</span></div>
+    <h2 class="rv"><span lang="en">A system-wide rule found a problem in one part</span><span lang="zh">一条全系统的规则，查出一个部件的问题</span></h2>
+    <p class="lead rv"><span lang="en">The root of the tree, <b>core</b>, holds the rules every part must keep; each part has its own node below. When the owner added <b>“no rank waits because of perfPatch”</b> to core, every part was re-read against it. The trial runner failed: it waited on every training step.</span><span lang="zh">树根 <b>core</b> 写着整个系统都要守的规则，每个部件在下面各有一个节点。负责人在 core 加上<b>"任何 rank 都不因 perfPatch 等待"</b>后，每个部件都被拿来重新对照。试验部件没通过：它每个训练步都要等一次。</span></p>
+    <p class="verdict rv"><span lang="en">Its wait moved to the background. A second rule, “no cost grows with GPUs”, cut its votes across all ranks:</span><span lang="zh">这次等待挪到了后台。第二条规则"开销不随卡数增长"又砍掉了全体 rank 投票的次数：</span></p>
+    <div class="mini rv" data-anim>
+      <div class="r"><span><span lang="en">hot reload</span><span lang="zh">热更新</span></span><i data-w="83"></i><b>15</b></div>
+      <div class="r"><span></span><i class="a" data-w="11"></i><b class="a">2</b></div>
+      <div class="r"><span><span lang="en">restart</span><span lang="zh">热重启</span></span><i data-w="100"></i><b>18</b></div>
+      <div class="r"><span></span><i class="a" data-w="17"></i><b class="a">3</b></div>
+    </div>
+    <details class="rv"><summary><span lang="en">Notes</span><span lang="zh">说明</span></summary>
+      <p lang="en">Core v10 and v12. The trial runner is the system-hub node. Measured on 4 to 44 ranks: ~0.13 ms per rank for each blocking vote; at 1,024 ranks the old counts mean about 2.5 s per hot reload and 8 s per restart (extrapolated). Two later exceptions, a waiter and a resident standby process, are written into core with limits: CPU only, no GPU memory, no collective, one per rank.</p>
+      <p lang="zh">对应 core v10 和 v12，试验部件就是 system-hub 节点。在 4 到 44 个 rank 上实测：每次阻塞投票约 0.13 毫秒/rank；按原来的次数，1,024 个 rank 时热更新约多 2.5 秒、热重启约多 8 秒（外推）。后来的两个例外（等待进程、常驻备用进程）都带着上限写进 core：只占 CPU、不占显存、不参与通信、每个 rank 最多一个。</p></details>
+  </div>
+</section>
+
+<section class="wrap split">
+  <div class="vis rv ses" data-anim>
+    <svg viewBox="0 0 440 320" aria-hidden="true">
+      <path class="node" d="M20 168 H 420"/>
+      <text class="h" x="20" y="200" data-en="the restart node" data-zh="热重启节点"></text>
+      <g class="g g1"><path class="s" d="M30 70 H 140"/><path class="c" d="M85 70 V 162"/><circle class="dot" cx="85" cy="168" r="7"/><text class="h" x="30" y="56" data-en="Session A · Dec 17" data-zh="会话 A · 12/17"></text><text x="30" y="92" data-en="writes the rule + ban" data-zh="写下规则和禁区"></text></g>
+      <g class="g g2"><path class="s" d="M150 266 H 270"/><path class="c" d="M210 174 V 266"/><circle class="dot" cx="210" cy="168" r="7"/><text class="h" x="150" y="294" data-en="Session B · Dec 18" data-zh="会话 B · 12/18"></text><text x="150" y="252" data-en="reads it, flags a gap" data-zh="读到它，指出缺口"></text></g>
+      <g class="g g3"><path class="s" d="M280 70 H 420"/><path class="c" d="M350 70 V 162"/><circle class="dot" cx="350" cy="168" r="7"/><text class="h" x="280" y="56" data-en="Session C · Dec 20–21" data-zh="会话 C · 12/20–21"></text><text x="280" y="92" data-en="hits it, fixes it" data-zh="撞上缺口，补上"></text></g>
+    </svg>
+  </div>
+  <div class="txt">
+    <div class="mono rv"><span lang="en">Story three · memory across sessions</span><span lang="zh">故事三 · 跨会话的记忆</span></div>
+    <h2 class="rv"><span lang="en">A lesson from one session steered the next ones</span><span lang="zh">一个会话学到的，管住了后面的会话</span></h2>
+    <p class="lead rv"><span lang="en">Agent sessions don't remember each other. <b>The node does</b>: every session reads it before it starts.</span><span lang="zh">agent 的会话彼此不记得。<b>记得的是节点</b>：每个会话开工前都要读它。</span></p>
+    <div class="tl rv">
+      <div><span class="d"><span lang="en">A · Dec 17</span><span lang="zh">A · 12/17</span></span><p><span lang="en">Why can't a restart just fork the process? The answer becomes a rule: only data and positions cross; history-dependent choices are redone by one priming step. Ban: never carry a component's private state.</span><span lang="zh">热重启为什么不能直接 fork？答案写成规则：只有数据和位置跨过重启，依赖历史的选择靠预跑一步重算。禁区：不搬组件的私有状态。</span></p></div>
+      <div><span class="d"><span lang="en">B · Dec 18</span><span lang="zh">B · 12/18</span></span><p><span lang="en">Another agent reads the code against the node: priming runs only when DDP is found, a special case. It picks a fix because it fits the ban.</span><span lang="zh">另一个 agent 拿代码对照节点：预跑只在找到 DDP 时才触发，是特例。它选修法的理由是符合禁区。</span><q lang="en">“No private interfaces, no list of components: this fits the design's bans.”</q><q lang="zh">"不需要组件的私有接口，也不用列组件名单，符合设计里的 Bans。"</q></p></div>
+      <div><span class="d"><span lang="en">C · Dec 20–21</span><span lang="zh">C · 12/20–21</span></span><p><span lang="en">On a two-machine RL job the special case misses DDP inside the learner; the restart is no longer bit-exact. Priming becomes unconditional: the general form the node asked for all along.</span><span lang="zh">在两台机器的 RL 任务上，这个特例漏掉了 learner 里的 DDP，热重启不再逐位一致。预跑改成无条件执行，正是节点一直要求的通用写法。</span></p></div>
+    </div>
+    <details class="rv"><summary><span lang="en">Notes</span><span lang="zh">说明</span></summary>
+      <p lang="en">Three separate agent sessions with no shared memory; the link is the warm-restart node (v6 on Dec 17, v11 on Dec 21) and its ban. Session B's words are translated from Mandarin. The RL bug took 4 runs to diagnose (tasks T87, T89).</p>
+      <p lang="zh">三个互不共享记忆的 agent 会话，连接它们的是热重启节点（12 月 17 日 v6，12 月 21 日 v11）和它的禁区。RL 的问题查了 4 次运行（任务 T87、T89）。</p></details>
+  </div>
+</section>
+
+<section class="wrap end">
+  <h2 class="words"><span lang="en">The code will keep changing. The design is what you keep.</span><span lang="zh">代码会一直变。你要守住的，是设计。</span></h2>
+  <div class="links rv"><a href="https://github.com/ziming-zh/thinspec"><span lang="en">Get ThinSpec</span><span lang="zh">获取 ThinSpec</span></a><a href="#top"><span lang="en">Back to top</span><span lang="zh">回到顶部</span></a></div>
+</section>
+
+<footer><div class="wrap mono"><span><span lang="en">Data: perfPatch git history, ThinSpec ledger and session transcripts, Nov–Dec 2026.</span><span lang="zh">数据：perfPatch 的 git 历史、ThinSpec 记录和会话记录，2026 年 11–12 月。</span></span><span>ThinSpec</span></div></footer>
+
+<script>
+{
+const root=document.documentElement,reduce=matchMedia("(prefers-reduced-motion: reduce)").matches;
+const zh=()=>root.classList.contains("zh");
+
+/* line lengths for draw-in */
+for(const p of document.querySelectorAll(".squig path,.tree .br,.ses .node"))p.style.setProperty("--len",Math.ceil(p.getTotalLength()+2));
+
+/* bilingual svg labels */
+function labels(){
+  const z=zh(),s=document.getElementById("tree").dataset.s;
+  for(const t of document.querySelectorAll("text[data-en]")){
+    const late=(s==="3"||s==="4")&&t.dataset.en3;
+    t.textContent=late?(z?t.dataset.zh3:t.dataset.en3):(z?t.dataset.zh:t.dataset.en);
+  }
+}
+
+/* split words for scroll reveal */
+function split(){
+  for(const h of document.querySelectorAll(".words>span")){
+    if(h.dataset.done)continue;h.dataset.done=1;
+    const z=h.lang==="zh",txt=h.textContent;
+    const parts=z?txt.match(/[一-鿿]{1,2}|[^一-鿿]+/g):txt.split(/(\s+)/);
+    h.innerHTML=parts.map(w=>/^\s+$/.test(w)?w:`<span class="w">${w.replace(/[&<>]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;"}[c]))}</span>`).join("");
+  }
+}
+function reveal(){
+  for(const h of document.querySelectorAll(".words")){
+    const r=h.getBoundingClientRect(),vh=innerHeight;
+    const p=reduce?1:Math.min(1,Math.max(0,(vh*.9-r.top)/(r.height+vh*.35)));
+    const ws=h.querySelectorAll(":scope>span:not([style*=none]) .w");
+    const vis=[...ws].filter(w=>w.offsetParent);
+    const n=Math.round(p*vis.length);
+    vis.forEach((w,i)=>w.classList.toggle("on",i<n));
+  }
+}
+
+/* chart */
+const pts=[["2026-11-24",5386,344],["2026-12-03",7112,472],["2026-12-08",13447,317],["2026-12-09",15864,317],["2026-12-12",17099,322],["2026-12-16",1702,245],["2026-12-17",4214,276],["2026-12-20",7010,281],["2026-12-21",8214,302],["2026-12-22",9851,304]];
+const svg=document.getElementById("cv"),day=s=>Date.parse(s+"T00:00:00Z")/864e5;
+function draw(){
+  const W=svg.clientWidth,H=svg.clientHeight;if(!W)return;
+  const L=40,R=10,T=26,B=26,x0=day(pts[0][0]),x1=day(pts.at(-1)[0]),M=18000;
+  const X=d=>L+(day(d)-x0)/(x1-x0)*(W-L-R),Y=v=>T+(1-v/M)*(H-T-B);
+  const z=zh();let h="";
+  for(const v of [0,5000,10000,15000])h+=`<line x1="${L}" x2="${W-R}" y1="${Y(v)}" y2="${Y(v)}" stroke="var(--line)"/><text x="${L-6}" y="${Y(v)+4}" text-anchor="end">${v?v/1000+"k":"0"}</text>`;
+  const c=pts.map((p,i)=>`${i?"L":"M"}${X(p[0]).toFixed(1)},${Y(p[1]).toFixed(1)}`).join("");
+  h+=`<path class="area" d="${c}L${X(pts.at(-1)[0])},${Y(0)}L${L},${Y(0)}Z"/><path class="code dr" d="${c}"/>`;
+  h+=`<path class="des dr" d="${pts.map((p,i)=>`${i?"L":"M"}${X(p[0]).toFixed(1)},${Y(p[2]).toFixed(1)}`).join("")}"/>`;
+  const sx=X("2026-12-16");
+  h+=`<line x1="${sx}" x2="${sx}" y1="${T}" y2="${Y(0)}" stroke="var(--acc)" stroke-dasharray="3 4"/><text x="${sx+8}" y="${Y(9000)}" text-anchor="start" style="fill:var(--acc)">${z?"退回":"step back"}</text>`;
+  h+=`<text x="${X("2026-12-12")-10}" y="${Y(17099)+4}" text-anchor="end" style="fill:var(--ink)">${z?"代码":"code"}</text><text x="${L+6}" y="${Y(344)-10}" style="fill:var(--acc)">${z?"设计 ≈ 300 行":"design ≈ 300 lines"}</text>`;
+  const lab=z?["11/24","12/8","12/22"]:["Nov 24","Dec 8","Dec 22"];
+  [["2026-11-24","start"],["2026-12-08","middle"],["2026-12-22","end"]].forEach(([d,a],i)=>h+=`<text x="${X(d)}" y="${H-6}" text-anchor="${a}">${lab[i]}</text>`);
+  svg.innerHTML=h;
+  for(const p of svg.querySelectorAll(".dr"))p.style.setProperty("--len",Math.ceil(p.getTotalLength()+2));
+}
+new ResizeObserver(draw).observe(svg);
+
+/* count-up */
+function count(el){
+  const to=+el.dataset.count,t0=performance.now(),d=reduce?0:1600;
+  const f=t=>{const k=d?Math.min(1,(t-t0)/d):1;el.textContent=Math.round(to*(1-Math.pow(1-k,3))).toLocaleString("en-US");if(k<1)requestAnimationFrame(f)};
+  requestAnimationFrame(f);
+}
+
+/* reveal on view */
+const io=new IntersectionObserver(es=>{for(const e of es){if(!e.isIntersecting)continue;const el=e.target;el.classList.add("in");
+  if(el.id==="chartbox")document.querySelectorAll("[data-count]").forEach(count);
+  if(el.classList.contains("mini"))el.querySelectorAll("i").forEach(i=>i.style.width=i.dataset.w+"%");
+  io.unobserve(el)}},{threshold:.3});
+document.querySelectorAll(".rv,[data-anim]").forEach(el=>io.observe(el));
+
+/* sticky tree steps */
+const tree=document.getElementById("tree");
+const so=new IntersectionObserver(es=>{for(const e of es)if(e.isIntersecting){document.querySelectorAll(".how .step").forEach(s=>s.classList.toggle("on",s===e.target));tree.dataset.s=e.target.dataset.s;labels()}},{rootMargin:"-45% 0px -45% 0px"});
+document.querySelectorAll(".how .step").forEach(s=>so.observe(s));
+
+/* language */
+function setLang(z){root.classList.toggle("zh",z);root.lang=z?"zh-CN":"en";document.title=z?"ThinSpec 案例":"ThinSpec showcases";labels();draw();reveal()}
+document.getElementById("lang").addEventListener("click",()=>{const z=!zh();history.replaceState(null,"",z?"#zh":location.pathname+location.search);setLang(z)});
+addEventListener("hashchange",()=>{if(location.hash==="#zh"||location.hash==="")setLang(location.hash==="#zh")});
+
+split();
+let tick=false;addEventListener("scroll",()=>{if(!tick){tick=true;requestAnimationFrame(()=>{reveal();tick=false})}},{passive:true});
+addEventListener("resize",reveal);
+setLang(location.hash==="#zh");
+}
+</script>
+</body>
+</html>
