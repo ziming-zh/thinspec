@@ -329,6 +329,7 @@ def test_codex_only_onboarding_keeps_the_project_and_existing_setup_guide(tmp_pa
     assert main(args) == 0
     output = capsys.readouterr().out
     assert "$thinspec-setup" in output and "Claude Code" not in output
+    assert "Settings > Hooks" in output and "/hooks" in output
     assert not (tmp_path / ".claude").exists() and not (tmp_path / ".mcp.json").exists()
     guide = tmp_path / ".agents/skills/thinspec-setup/SKILL.md"
     assert guide.read_text().startswith("---\nname: thinspec-setup\n")

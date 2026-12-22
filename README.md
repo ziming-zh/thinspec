@@ -25,7 +25,9 @@ uv tool install git+https://github.com/ziming-zh/thinspec.git@feat/first-run-onb
 thinspec --version
 ```
 
-In the **target project root**, run the command for your client. Review any trust or hook prompts when reopening the project.
+In the **target project root**, run the command for your client.
+
+**Codex users:** After setup, open **Settings → Hooks** in Desktop or `/hooks` in the CLI, even if no prompt appears. Review the entries from this project's `.codex/hooks.json` and enable only those you trust. Project trust alone does not approve hooks. In a fresh project chat, ask the agent to recheck hook delivery and call ThinSpec's `overview` and `open_panel` separately.
 
 | Client | Run once per project | Open your first view |
 |---|---|---|

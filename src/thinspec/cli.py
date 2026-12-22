@@ -54,7 +54,10 @@ def cmd_init(args) -> int:
         print("  %s" % (line if line.startswith("removed ") else "wrote %s" % line))
     print("\nNext steps in %s" % root.resolve())
     if args.codex:
-        print("  Codex: reopen this project, review project trust and hooks (/hooks), then ask:")
+        print("  Codex: review this project's ThinSpec hooks even if no prompt appears.")
+        print("    Desktop: Settings > Hooks or Review hooks. CLI: /hooks.")
+        print("    Approve only trusted entries in .codex/hooks.json. Project trust alone is insufficient.")
+        print("    Open a fresh project conversation and ask:")
         print('    "$thinspec-setup Open ThinSpec and walk me through this project."')
         print("    In Codex Desktop, look for the panel or Open in side panel.")
     if not args.no_claude:

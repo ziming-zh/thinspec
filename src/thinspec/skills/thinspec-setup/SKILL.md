@@ -22,7 +22,15 @@ For a tour or a tracking diagnosis, run **Verify the current session** without r
 1. Check `thinspec --version` and the executable path. Use the user's specified checkout or version if given. If missing, use Python 3.9+ and `uv tool install git+https://github.com/ziming-zh/thinspec.git` (or `pipx install git+https://github.com/ziming-zh/thinspec.git`). For a local checkout use its absolute path instead of the Git URL. Respect installation permissions. Verify the command is on the agent's PATH. The Python MCP SDK is only needed for client tests.
 2. Inspect existing project setup. Skip initialization when the requested integration is already present. Preserve existing design files and custom client configuration. If a conflicting MCP entry or customized ThinSpec skill would be replaced, explain the conflict before changing it.
 3. From the target root run only the applicable command. Codex uses `thinspec init --no-claude --codex`. Claude Code uses `thinspec init`. Cursor hooks use `thinspec init --no-claude --cursor`. For a client without hooks use `thinspec init --no-claude --agents-md` and explain that work must be reported manually. The default init includes Claude Code.
-4. Automatically run **Verify the current session** after both new and existing setups. Then **Show the graph** unless the request is diagnostic only. Never grant trust on the user's behalf.
+4. For Codex, give the **Hook review** notice below immediately after installing hooks. Automatically run **Verify the current session** after both new and existing setups. Then **Show the graph** unless the request is diagnostic only.
+
+## Hook review
+
+After Codex setup or when automatic delivery is uncertain, put this action first in the user-facing update and repeat it in the final handoff if unresolved. Do not rely on a pop-up. Use the user's language.
+
+> **Action needed: check ThinSpec hook approval.** In Codex Desktop open **Settings → Hooks** or select **Review hooks** near the chat input. In Codex CLI use `/hooks`. Find this project's `.codex/hooks.json`. Review each pending `thinspec hook --agent codex` entry and enable it only if you trust it. Project trust alone does not approve hooks. Let me know when you are ready for a read-only recheck.
+
+Include the actual project path. Never approve for the user. If the user confirms pending entries, mark automatic tracking as pending approval. Otherwise do not guess approval status. If already approved, skip the approval request and investigate delivery. Continue the independent MCP check while waiting. On confirmation, repeat the live checks before reporting success.
 
 ## Verify the current session
 
@@ -37,7 +45,8 @@ Check the live host even if installation succeeded. Report each result as verifi
 
 - **Wrong root or missing tools:** give the exact target path. If integration files are absent, use the appropriate setup command when authorized. If present, reopen that folder, review trust and hooks (Codex `/hooks`) and start a fresh conversation. Ask to “Recheck ThinSpec MCP and hooks without changing files.” Avoid reinstalling for a stale session.
 - **No fresh hook evidence:** check host hook enablement, event matchers, host PATH and recent relevant errors in `.thinspec/hook-errors.log`. A missing executable can make the hook silently skip. Correct the identified issue, reload and repeat the read-only check. If logs are inconclusive, say so. For clients without hooks explain manual reporting and the lack of automatic enforcement.
-- **MCP responds but no native UI:** report the rendering limitation separately and continue with the live viewer. Never infer that hooks work from either view.
+- **MCP tools missing:** check `codex mcp get thinspec` in the target root. If enabled, report only that the CLI sees the config. Retry `overview` in a fresh project conversation. If it fails, quote the relevant error without secrets and check the server command, PATH and working directory. Hook approval does not establish MCP connectivity.
+- **MCP responds but no native UI:** try `open_panel` in the same conversation. Report a missing tool, call error, text-only result or unconfirmed rendering separately. Keep the live viewer available. Do not diagnose Desktop from CLI feature flags alone.
 
 ## Show the graph
 
