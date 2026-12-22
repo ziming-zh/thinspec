@@ -10,7 +10,7 @@ A new user pastes the existing README request into their project chat. They lear
 2. **Install quietly.** Ask about scope only if the target is ambiguous. Keep the agent in the current project and chat whenever possible.
 3. **Ask only for a needed action.** Explain the benefit, where to click and how to continue. “To track edits and test runs in this project, review ThinSpec in **Settings → Hooks**. Approve only the hooks you trust, then reply **Done** here.”
 4. **Verify and show the project.** Recheck in the same chat. Provide a verified viewer link. In Codex and Claude Code, use the verified link immediately when panel visibility is unknown. Keep the user’s goal across any handoff.
-5. **Introduce the design tree.** After all applicable checks pass, show the fixed English introduction once. Use a real node if one exists. For an empty Codex project, explain Core, Design, Components and automatic tracking, then ask what the user wants to build. Skip sample projects. If the goal is known, ask about success instead. Wait for confirmation before writing a design.
+5. **Introduce the design tree.** After all applicable checks pass, show the introduction once in the user’s language. Use a real node if one exists. For an empty Codex project, explain Core, Design, Components and automatic tracking, then ask what the user wants to build. Skip sample projects. If the goal is known, ask about success instead. Wait for confirmation before writing a design.
 
 No tasks, implementation, synthetic events or trial consumption during setup. Keep project-level hooks, existing budgets, ledger semantics and approval boundaries. No new public `doctor` command. Keep the README prompt unchanged.
 
@@ -33,7 +33,7 @@ scripts/setup.py               # shared installation and local checks
 references/codex.md            # approval, live checks, panel, recovery
 references/claude.md      # local execution, MCP approval, plugin pane
 references/cursor.md           # Cursor events and browser viewer
-references/walkthrough.md      # fixed English first-use copy
+references/walkthrough.md      # first-use copy for Claude Code and Cursor
 references/troubleshooting.md  # only on a failed check
 ```
 
@@ -81,7 +81,7 @@ Select the client actually running tools. Handle user approvals and live tool ca
 
 ## First-use example for Claude Code and Cursor
 
-Use the fixed English walkthrough in the skill. The example below illustrates the same teaching pattern. Never create demo nodes in a user's project.
+Present the walkthrough in the user's language. The example below illustrates the same teaching pattern. Never create demo nodes in a user's project.
 
 > **[Open your project](<verified-url>)** and select **Core**. This is where you decide what the project must achieve.
 >

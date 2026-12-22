@@ -1,6 +1,6 @@
 # First design conversation
 
-Use the fixed English copy below once, including on resume. Substitute the verified project name, viewer URL and actual root title from the tree. Render the introduction, one matching example and one question together. Skip technical status updates.
+Present the copy below once in the user’s language, including on resume. Substitute the verified project name, viewer URL and actual root title from the tree. Render the introduction, one matching example and one question together. Skip technical status updates.
 
 > **[Open <project>](<verified-url>)** and select **<root-title>**. This is the **Core** of your Abstraction Tree. It describes what the project should achieve. You make the design decisions and I’ll organize them into a plan you can review before I write code.
 

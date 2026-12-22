@@ -14,7 +14,7 @@ After live hooks and MCP pass, call `open_panel` and verify the web viewer for t
 
 ## First design conversation
 
-For setup and resume, use this fixed English introduction in the same reply. Substitute the verified project link. Skip examples, setup reports and requests to click or confirm.
+For setup and resume, use this introduction in the user’s language (verbatim for English) in the same reply. Substitute the verified project link. Skip examples, setup reports and requests to click or confirm.
 
 > ThinSpec turns your decisions into a [design tree for <project>](<verified-url>). The **Core** defines what you want to achieve. Each **Design** explains how you’ll achieve it. **Components** are the parts that carry out those decisions.
 >

@@ -17,4 +17,4 @@ After live checks pass, verify the web viewer. Check `claude plugin list --json`
 
 Open the enabled pane with `/thinspec` if supported. If only the user can invoke it, mention the shortcut alongside the viewer link. Suggest `/reload-plugins` only for a pending plugin change. Never claim the pane rendered without evidence.
 
-For setup or resume, immediately give the [English walkthrough](walkthrough.md) using the verified project tree. A missing plugin or uncertain pane visibility never needs a confirmation round. End with one design question.
+For setup or resume, immediately give the [walkthrough in the user’s language](walkthrough.md) using the verified project tree. A missing plugin or uncertain pane visibility never needs a confirmation round. End with one design question.

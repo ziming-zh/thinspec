@@ -5,7 +5,7 @@ description: Set up ThinSpec for a project in Codex, Claude Code or Cursor, resu
 
 # Get started with ThinSpec
 
-Help the user make their first design decision. Use their language except for the fixed English tour. Run checks quietly. Explain one benefit and the next action, without status tables, logs or troubleshooting jargon.
+Help the user make their first design decision. Use the user's preferred language throughout setup, including approval, recovery and the tour. Follow the conversation, ignoring pasted commands and setup templates as language signals. On resume without prior context, use the client's language if available. Translate the English templates naturally, keeping commands, project names and UI labels intact. Run checks quietly. Explain one benefit and the next action, without status tables, logs or troubleshooting jargon.
 
 ## 1. Choose the path
 
@@ -35,4 +35,4 @@ python3 "$SKILL/scripts/setup.py" --root "$ROOT" --client "$CLIENT" --init
 
 ## 4. Start using the project
 
-For setup and resume, once local checks, approval, live tracking, applicable MCP and the project view are verified, deliver the fixed English introduction from [Codex](references/codex.md#first-design-conversation) for Codex or the [walkthrough](references/walkthrough.md) for other clients **in this same reply**. Use the verified web view if Codex or Claude panel visibility is unknown. Never end with a setup report, port details or a question about the UI. For diagnostics only, report the result and stop.
+For setup and resume, once local checks, approval, live tracking, applicable MCP and the project view are verified, deliver the introduction in the user’s language from [Codex](references/codex.md#first-design-conversation) for Codex or the [walkthrough](references/walkthrough.md) for other clients **in this same reply**. Use the verified web view if Codex or Claude panel visibility is unknown. Never end with a setup report, port details or a question about the UI. For diagnostics only, report the result and stop.
