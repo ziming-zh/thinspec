@@ -270,7 +270,7 @@ footer .wrap{display:flex;justify-content:space-between;gap:20px;flex-wrap:wrap}
 
 <section class="wrap chap" id="stories">
   <div class="mono rv"><span lang="en">Three stories from perfPatch</span><span lang="zh">perfPatch 里的三个故事</span></div>
-  <h2 class="rv"><span lang="en">When the spec changed the system</span><span lang="zh">规格改变系统的时刻</span></h2>
+  <h2 class="rv"><span lang="en">When the spec changed the system</span><span lang="zh">三次，设计让系统改了道</span></h2>
 </section>
 
 <section class="wrap split">
@@ -283,7 +283,7 @@ footer .wrap{display:flex;justify-content:space-between;gap:20px;flex-wrap:wrap}
   </div>
   <div class="txt">
     <div class="mono rv"><span lang="en">Story one · the overrun</span><span lang="zh">故事一 · 超预算</span></div>
-    <h2 class="rv"><span lang="en">An overrun became a design decision</span><span lang="zh">一次超预算，变成一次设计决定</span></h2>
+    <h2 class="rv"><span lang="en">An overrun became a design decision</span><span lang="zh">预算 180 行，写了 583 行，于是设计退了一步</span></h2>
     <p class="lead rv"><span lang="en">A task budgeted at 180 lines took <b>583</b>. Asked why, the agent found it had made the design harder to save one step, and called its own advice <b>sunk cost</b>.</span><span lang="zh">一个预算 180 行的任务写了 <b>583</b> 行。被追问原因时，agent 发现自己为了省一步把设计搞复杂了，并承认先前的建议是<b>沉没成本</b>。</span></p>
     <p class="verdict rv"><span lang="en">The owner stepped back to the simpler order: one more step per trial, two kinds of state to rewind instead of six.</span><span lang="zh">负责人退回到更简单的顺序：每次试验多一步，要倒回的状态从六样减到两样。</span></p>
     <details class="rv"><summary><span lang="en">Notes</span><span lang="zh">说明</span></summary>
@@ -307,7 +307,7 @@ footer .wrap{display:flex;justify-content:space-between;gap:20px;flex-wrap:wrap}
   </div>
   <div class="txt">
     <div class="mono rv"><span lang="en">Story two · one rule for the whole system</span><span lang="zh">故事二 · 一条全系统的规则</span></div>
-    <h2 class="rv"><span lang="en">A system-wide rule found a problem in one part</span><span lang="zh">一条全系统的规则，查出一个部件的问题</span></h2>
+    <h2 class="rv"><span lang="en">A system-wide rule found a problem in one part</span><span lang="zh">树根加了一条规则，试验部件当场露了馅</span></h2>
     <p class="lead rv"><span lang="en">The root of the tree, <b>core</b>, holds the rules every part must keep; each part has its own node below. When the owner added <b>“no rank waits because of perfPatch”</b> to core, every part was re-read against it. The trial runner failed: it waited on every training step.</span><span lang="zh">树根 <b>core</b> 写着整个系统都要守的规则，每个部件在下面各有一个节点。负责人在 core 加上<b>"任何 rank 都不因 perfPatch 等待"</b>后，每个部件都被拿来重新对照。试验部件没通过：它每个训练步都要等一次。</span></p>
     <p class="verdict rv"><span lang="en">Its wait moved to the background. A second rule, “no cost grows with GPUs”, cut its votes across all ranks:</span><span lang="zh">这次等待挪到了后台。第二条规则"开销不随卡数增长"又砍掉了全体 rank 投票的次数：</span></p>
     <div class="mini rv" data-anim>
@@ -334,7 +334,7 @@ footer .wrap{display:flex;justify-content:space-between;gap:20px;flex-wrap:wrap}
   </div>
   <div class="txt">
     <div class="mono rv"><span lang="en">Story three · memory across sessions</span><span lang="zh">故事三 · 跨会话的记忆</span></div>
-    <h2 class="rv"><span lang="en">A lesson from one session steered the next ones</span><span lang="zh">一个会话学到的，管住了后面的会话</span></h2>
+    <h2 class="rv"><span lang="en">A lesson from one session steered the next ones</span><span lang="zh">会话记不住的事，节点替它们记着</span></h2>
     <p class="lead rv"><span lang="en">Agent sessions don't remember each other. <b>The node does</b>: every session reads it before it starts.</span><span lang="zh">agent 的会话彼此不记得。<b>记得的是节点</b>：每个会话开工前都要读它。</span></p>
     <div class="tl rv">
       <div><span class="d"><span lang="en">A · Dec 17</span><span lang="zh">A · 12/17</span></span><p><span lang="en">Why can't a restart just fork the process? The answer becomes a rule: only data and positions cross; history-dependent choices are redone by one priming step. Ban: never carry a component's private state.</span><span lang="zh">热重启为什么不能直接 fork？答案写成规则：只有数据和位置跨过重启，依赖历史的选择靠预跑一步重算。禁区：不搬组件的私有状态。</span></p></div>
