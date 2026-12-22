@@ -16,6 +16,8 @@ Check setup first. If I need to do anything, stop there and tell me how.
 Once setup passes, help me get started without writing code.
 ```
 
+Agents installing from this repository should follow the [setup skill](src/thinspec/skills/thinspec-setup/SKILL.md) from the requested revision.
+
 ### Set up from a terminal
 
 Install once with Python 3.9+ and Git. Use `uv tool install .` from a local ThinSpec checkout to try that version.
