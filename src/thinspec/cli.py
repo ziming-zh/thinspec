@@ -70,8 +70,8 @@ def cmd_init(args) -> int:
         print("  Ask your agent to read AGENTS.md. Without hooks, report work manually.")
     if args.codex:
         print("  Codex: open Settings > Hooks (CLI: /hooks). Approve only ThinSpec hooks you trust.")
-        print("  After first approval, start a new chat in this same project and paste:")
-        print("  $thinspec-setup Resume setup. Check MCP and hooks, then show both views.")
+        print("    After approval, continue in the same chat. To check hooks, MCP and both views, send:")
+        print("    $thinspec-setup")
     return 0
 
 

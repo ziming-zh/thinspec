@@ -33,11 +33,7 @@ In the **target project root**, run the command for your client.
 | [Claude Code](#install) | `thinspec init` | Run `/thinspec-setup` for the tour. The optional plugin provides `/thinspec`. |
 | Cursor | `thinspec init --no-claude --cursor` | Run `thinspec serve --open` for the live graph. |
 
-**Codex** — After installation, open **Settings → Hooks** in Desktop or `/hooks` in the CLI, even if no prompt appears. Review this project's `.codex/hooks.json` entries and enable only those you trust. After first approval, start a new chat in the **same project** and paste the following message.
-
-```text
-$thinspec-setup Resume setup. Check MCP and hooks, then show both views.
-```
+**Codex** — Stay in the same chat. Review this project's ThinSpec hooks in **Settings → Hooks** (CLI `/hooks`) and approve only those you trust. Tell the agent “Done” to check tracking and both views. If you installed from a terminal, send `$thinspec-setup` in the project chat.
 
 **Claude Code** — Stay in the current local thread. In Claude Projects, choose **Work locally** for the target folder if needed. Review any pending MCP approval inside the execution thread. Run `/thinspec-setup` for live checks and the web viewer. The separate [Claude plugin](#install) provides the `/thinspec` pane.
 

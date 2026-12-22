@@ -333,11 +333,11 @@ def test_codex_only_onboarding_preserves_linked_setup_guide(tmp_path, capsys):
     assert not (tmp_path / ".claude").exists() and not (tmp_path / ".mcp.json").exists()
     guide = tmp_path / ".agents/skills/thinspec-setup/SKILL.md"
     assert guide.read_text().startswith("---\nname: thinspec-setup\n")
-    # The last line is the entire handoff. No design prompt follows it.
-    handoff = output.strip().splitlines()[-1].strip()
-    assert handoff.startswith("$thinspec-setup ") and "hooks" in handoff
-    assert "design" not in handoff and handoff in guide.read_text()
-    assert output.index("Settings > Hooks") < output.index("new chat") < output.index(handoff)
+    # Keep the first approval in this chat. Only a failed live check can warrant a handoff.
+    assert output.strip().endswith("$thinspec-setup")
+    assert output.index("Settings > Hooks") < output.index("same chat") < output.index("$thinspec-setup")
+    assert "new chat" not in output.lower()
+    assert "$thinspec-setup resume" in guide.read_text()
     custom = tmp_path / "custom.md"
     custom.write_text("Local walkthrough")
     guide.unlink()
@@ -421,7 +421,7 @@ def test_first_run_and_read_only_recheck_for_each_client(tmp_path, capsys):
         args = ["--root", str(root)]
         assert main(args + ["init"] + flags) == 0
         output = capsys.readouterr().out
-        assert ("new chat in this same project" in output) == (host == "codex")
+        assert ("continue in the same chat" in output) == (host == "codex")
         assert ("Run /thinspec-setup" in output) == (host == "claude")
         assert (root / skills / "skills/thinspec-setup/SKILL.md").read_bytes() == guide
         assert "thinspec" in (root / config).read_text()
