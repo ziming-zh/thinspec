@@ -384,11 +384,12 @@ const KIND_NAME = { todo: "To do", doing: "In progress", waiting: "Waiting for y
 const OPEN = ["planned", "active", "blocked"];
 const taskNum = (t) => parseInt(String(t.id).replace(/\D/g, ""), 10) || 0;
 const taskTime = (t) => t.started || t.created || "";
-// The current version of a node starts when it was last revised to it. Its bar and its progress
-// count only the tasks of that version (and any task still open), as ThinSpec's own health does;
-// what came before is in the node's history.
+// Only a version change resets progress. Rewordings keep the same version,
+// including on v1 where there may be no earlier revision in the history.
 function versionStart(n) {
-  const ts = (n.revisions || []).filter((r) => r.to === n.version && r.ts).map((r) => r.ts).sort();
+  const ts = (n.revisions || [])
+    .filter((r) => r.from !== r.to && r.to === n.version && r.ts)
+    .map((r) => r.ts).sort();
   return ts[0] || "";
 }
 function currentTasks(n) {
