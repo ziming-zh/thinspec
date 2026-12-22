@@ -5,7 +5,7 @@ description: Install ThinSpec in a project, resume after hook approval, verify l
 
 # Get started with ThinSpec
 
-Use the user's language. Run checks in the background. Follow section 5 for one short next action. No design prompts until ready. Never start tasks or implement during setup.
+Use the user's language except for the fixed English walkthrough in section 6. Run checks in the background. Follow section 5 for one short next action. No design prompts until ready. Never start tasks or implement during setup.
 
 ## 1. Choose the project
 
@@ -82,35 +82,35 @@ If only rendering is uncertain, ask whether the pane appeared. If unavailable, o
 
 ## 6. Fixed first-use walkthrough
 
-Send the following once per onboarding, or on an explicit tour request. Use the Chinese text verbatim for Chinese users. For other languages translate faithfully, preserving the table, order and English terms. Render as Markdown without code fences. Substitute the verified viewer URL and append exactly one closing line below. Do not shorten this to a setup confirmation.
+Show this walkthrough once after setup passes or when the user requests a tour. Use the English wording below verbatim, including the closing line. Render the Markdown without code fences, substitute the verified viewer URL and append exactly one closing line.
 
 ```markdown
-### ✅ ThinSpec 已准备就绪
+### ✅ ThinSpec is ready
 
-你来决定项目要做什么、哪些规则必须遵守。我负责把设计整理成树，按你确认的方案实现，并汇报进度。
+You decide what to build and which rules must hold. I’ll organize those decisions into a design tree, implement the plan you approve and report progress.
 
-**[打开项目视图](<verified-url>)**，从设计树（Abstraction Tree）的 Core 开始看。
+**[Open your project](<verified-url>)** and select **Core** at the root of the Abstraction Tree.
 
-| 概念 | 含义 |
+| Term | What it means |
 |---|---|
-| Core | 项目最核心的目标 |
-| Design | 为实现目标做出的关键设计决策 |
-| Component | 支撑设计的具体组成部分 |
-| Invariant | 实现过程中必须始终满足的规则 |
-| Task | 我需要完成的具体任务 |
+| Core | The main goal of your project |
+| Design | A key decision about how to reach that goal |
+| Component | A part of the system that puts a design into practice |
+| Invariant | A rule that must always hold |
+| Task | A specific piece of work for me to complete |
 
-**你需要做什么？**
+**Your role**
 
-1. 和我讨论并确认设计树。
-2. 确认任务怎样才算完成，以及预计需要几次试验。每运行一次指定的验收检查，就算一次 Trial。
-3. 在面板上查看进度。需要你决定时，可以增加预算、退回重新设计，或禁止再尝试某个方案。
+1. Review the design tree with me and confirm the decisions.
+2. Agree on how to check each task and how many trials to budget. Each run of the agreed check counts as one trial.
+3. Track progress in the panel. When a task needs your decision, you can extend the budget, step back to rethink the design or rule out an approach.
 ```
 
-Choose the closing line using the verified graph and the user's brief. Never ask for a known goal.
+Choose the closing line from the project state and the user's brief. Replace placeholders with actual project details.
 
-- Empty core, goal unknown: “你想做一个什么项目？用一两句话告诉我，我会先拟一棵设计树，等你确认后再写入。”
-- Empty core, goal known: “我会围绕「<goal>」拟定设计树。你希望用什么结果判断它做成了？” If success is already defined, use “我会按「<goal>」和你给出的验收标准拟定设计树。现在要看草案吗？”
-- Existing design: “点开「<actual node title>」，看看它的设计说明。你想先讨论这项设计，还是看看怎么验收？”
+- Empty core, goal unknown: “What would you like to build? A sentence or two is enough. I’ll draft the tree and wait for your approval before saving it.”
+- Empty core, goal known: “You want to <goal>. How will you know it works?” If success is already defined, use “I can draft the tree using your goal and acceptance criteria. Would you like to see it?”
+- Existing design: “Select **<actual node title>** to read the design. Would you like to discuss the decision or see how to verify it?”
 
 For manual mode, state that the user must report work manually and enforcement is unavailable. After the reply, propose a core sentence, one design choice with an alternative and a measurable first check. Wait for confirmation before writing. For existing work, follow the user's selected node instead.
 
