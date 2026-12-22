@@ -1,66 +1,75 @@
 ---
 name: thinspec-setup
-description: Set up ThinSpec, give a first-use walkthrough, show both the Codex MCP panel and live web viewer, or diagnose missing views and unverified tracking. Leave implementation to thinspec-rules.
+description: Install ThinSpec in a project, resume after hook approval, verify live tracking, open the native and web views, or guide the first design decision. Supports Codex and Claude Code, including local threads in Claude Projects. Leave implementation to thinspec-rules.
 ---
 
 # Get started with ThinSpec
 
-Work in the user's language. Explain the visible outcome in one sentence. People choose the design and decide what to do when work stalls. ThinSpec shows the design, the check for each task and the effort spent.
+Use the user's language. Keep the user in their project. Do the checks yourself and lead with the next action. Explain that the user chooses the design and ThinSpec tracks how much work each check takes.
 
-## Find the right project
+## 1. Locate the project and choose the path
 
-Use the directory the user names. Otherwise, “here” means the folder opened in the agent at the start of the conversation. Use the initial working directory if no workspace root is available. A later shell `cd` does not change this choice. ThinSpec works without Git. Never switch to a child just because it contains the only Git repository, README or source files.
+- Use the user's explicit target, otherwise the initially opened workspace (or initial working directory). State its path before writing. Git is optional. A shell directory change, nested Git repo or README does not select a different target.
+- Check the target, ancestors and obvious subprojects for existing ThinSpec roots. If scope is ambiguous, ask once which folder to track. Never create a second ledger to fix a missing panel. Keep the installation source separate. A child project needs a host working in that child for reliable tracking. CLI `--root` only selects the CLI target.
+- Identify the actual execution environment. A folder attached to a chat does not establish which process runs tools. Follow the client-specific instructions below.
+- Explanation only: answer without side effects. View only: check identity and show the requested view. Recheck, tour or return after approval: skip installation and run section 4. For diagnostics alone skip the tour. Do not start a task or write implementation code during setup.
 
-Before installing or writing, state the target path. Check for a local `.thinspec/config.json`, an enclosing ThinSpec project and obvious nested projects. When the scope is unspecified and multiple projects or an existing nested setup make it ambiguous, ask one question listing the workspace and relevant subfolders. Do not create a second ledger, move files or reinitialize the parent to make a missing panel work.
+## 2. Install only what is missing
 
-Keep the CLI, viewer, MCP and hooks on the chosen root. If the user chooses a child while Codex is open at its parent, explain that the parent session may miss the child's tools and automatic tracking. Use `thinspec --root "<target>" status` and `thinspec --root "<target>" serve --open` for that child. For native integration, direct the user to open the chosen folder itself in a fresh session. Changing a shell directory or passing `--root` to a CLI command cannot reconfigure a running host. Keep the ThinSpec source checkout separate from the target.
+Check the executable path and `thinspec --version`. Use the requested branch or checkout. For a clean install use Python 3.9+ and `uv tool install git+https://github.com/ziming-zh/thinspec.git` (append `@<branch>` when specified), or use pipx. The MCP client SDK is unnecessary. Explain the impact before replacing an existing shared CLI. Keep hooks and MCP project-local.
 
-For a tour or a tracking diagnosis, run **Verify the current session** without reinstalling. For a view-only request, go straight to **Show the graph**. For an explanation alone, answer without installing anything. Setup alone does not authorize implementing a feature or consuming a trial.
+Inspect the target's existing integrations before running init. Preserve custom settings, rules, designs and history. Resolve conflicts before replacing files. Run only the relevant command in the chosen root. Skip init if already configured. For mixed projects check each client separately.
 
-## Set up when requested
+## 3. Activate in the user's client
 
-1. Check `thinspec --version` and the executable path. Use the user's specified checkout or version if given. If missing, use Python 3.9+ and `uv tool install git+https://github.com/ziming-zh/thinspec.git` (or `pipx install git+https://github.com/ziming-zh/thinspec.git`). For a local checkout use its absolute path instead of the Git URL. Respect installation permissions. Verify the command is on the agent's PATH. The Python MCP SDK is only needed for client tests.
-2. Inspect existing project setup. Skip initialization when the requested integration is already present. Preserve existing design files and custom client configuration. If a conflicting MCP entry or customized ThinSpec skill would be replaced, explain the conflict before changing it.
-3. From the target root run only the applicable command. Codex uses `thinspec init --no-claude --codex`. Claude Code uses `thinspec init`. Cursor hooks use `thinspec init --no-claude --cursor`. For a client without hooks use `thinspec init --no-claude --agents-md` and explain that work must be reported manually. The default init includes Claude Code.
-4. For Codex, give the **Hook review** notice below immediately after installing hooks. Automatically run **Verify the current session** after both new and existing setups. Then **Show the graph** unless the request is diagnostic only.
+### Codex
 
-## Hook review
+Use `thinspec init --no-claude --codex`. Check the ThinSpec server in `.codex/config.toml` and SessionStart, PreToolUse, PostToolUse and Stop in `.codex/hooks.json`.
 
-After Codex setup or when automatic delivery is uncertain, put this action first in the user-facing update and repeat it in the final handoff if unresolved. Do not rely on a pop-up. Use the user's language.
+When hooks are newly installed or changed, immediately show the two steps below. Run section 4 in this chat too, offer both views and repeat unresolved actions in the final handoff. Do not wait for a pop-up or approve on the user's behalf. Skip approvals already confirmed.
 
-> **Action needed: check ThinSpec hook approval.** In Codex Desktop open **Settings → Hooks** or select **Review hooks** near the chat input. In Codex CLI use `/hooks`. Find this project's `.codex/hooks.json`. Review each pending `thinspec hook --agent codex` entry and enable it only if you trust it. Project trust alone does not approve hooks. Let me know when you are ready for a read-only recheck.
+> ThinSpec is configured for **<project path>**. Automatic tracking still needs verification.
+> 1. Open **Settings → Hooks** or **Review hooks** in Codex Desktop (CLI: `/hooks`). Review this project's pending `thinspec hook --agent codex` entries. Enable only those you trust.
+> 2. After approval, start a new chat **in this same project**. Keep the app and project open. Paste the message below.
 
-Include the actual project path. Never approve for the user. If the user confirms pending entries, mark automatic tracking as pending approval. Otherwise do not guess approval status. If already approved, skip the approval request and investigate delivery. Continue the independent MCP check while waiting. On confirmation, repeat the live checks before reporting success.
+Give the user a copyable message translated into their language. Include any agreed project goal so they need not repeat it.
 
-## Verify the current session
+```text
+$thinspec-setup Continue in this project after approval. Run the live checks, show both views and help me choose the first design decision. No coding yet.
+```
 
-Check the live host even if installation succeeded. Report each result as verified, failed, unverified or not applicable. For any gap, give the observed symptom, known cause or explicitly labeled hypothesis, a concrete fix and a way to retest. Lead with a warning if automatic supervision is missing or uncertain.
+This is a first-install handoff. In the new chat, run section 4 immediately. Never repeat the handoff for an already configured project. If delivery is missing after approval, diagnose the specific gap below. Project trust and hook approval are separate.
 
-1. **Target.** Run `thinspec --root "<target>" check` and `thinspec --root "<target>" status`. Report design warnings separately. Confirm the active workspace and target path. Inspect only relevant MCP and hook entries for the chosen host. For Codex check the ThinSpec server in `.codex/config.toml` and ThinSpec handlers in `.codex/hooks.json` for SessionStart, PreToolUse, PostToolUse and Stop. Check executable resolution. A shell PATH can differ from the host's.
-2. **Live hooks.** Note a baseline of the target's `.thinspec/sessions/*.json` timestamps and `last_kind`. Use ordinary, separate host tool calls for the checks below. Inspect the session again after a read-only call (for example, reading the project's core node). Look for fresh `last_ts` and `last_kind` values attributable to this conversation. A subsequent shell call may already show its own `pre`. Report only the phases actually observed. Prefer host hook traces when available. If session identity is ambiguous, other sessions are active or evidence is stale, mark unverified unless the event can be correlated. A ledger session row can come from MCP alone. Never invoke a synthetic hook as proof.
-3. **Live MCP.** Discover ThinSpec tools in this conversation and call `overview` here. Compare project, nodes and tasks against the local result. Separate tool availability, successful response and target match. Identical empty graphs alone cannot establish identity. If the graph differs, stop using that MCP connection and give the correct folder to reopen. A separately launched server or SDK probe cannot verify this conversation.
-4. **Automatic counting.** Report event delivery separately from edit counting, trial counting and enforcement. At the first authorized implementation edit or designated check, look for a new matching `patch` or `trial` in the target ledger with the correct session, task and file or command. Flag missing or misattributed events immediately. Until observed, leave those checks pending. Never create a task, edit a file, run a trial, trigger a denial or write monitoring data just to test setup.
+### Claude Code and Claude Projects
 
-### Troubleshoot only observed gaps
+- Stay in the current Project. Use its existing local thread for the chosen folder when possible. Cloud threads do not load repository hooks or project MCP servers. If needed, ask the user to choose **Work locally** or **Work in a local folder** in the same Project and select the target. Do not assume a project conversation is cloud-only. Do not install on a different machine to fix local access.
+- From the local target use `thinspec init`. Check `.claude/settings.json`, `.mcp.json` and both skills in `.claude/skills/`. Run `claude mcp get thinspec` there. If pending, point to the actual execution thread's approval prompt or `/mcp` when available. If no approval control is available, explain how to run `claude` from that folder to review the project server. Respect a rejection. Retry the live tools after approval.
+- Run `claude plugin list --json` and check only ThinSpec's installation and enabled state. The native pane needs the separate plugin. If missing and installation is authorized, register the requested source checkout with `claude plugin marketplace add --scope local "<checkout>"` from the target and install `claude plugin install --scope local thinspec@thinspec`. Reuse an existing matching marketplace. Keep local marketplace sources available. If needed, suggest `/reload-plugins` in the current thread. Use `/thinspec` for the pane and `/thinspec-setup` for the tour.
+- Run section 4 in the same thread. Suggest a new local thread only for a demonstrated loading problem. Give the exact target and a short continuation prompt. Do not apply the Codex handoff by default.
 
-- **Wrong root or missing tools:** give the exact target path. If integration files are absent, use the appropriate setup command when authorized. If present, reopen that folder, review trust and hooks (Codex `/hooks`) and start a fresh conversation. Ask to “Recheck ThinSpec MCP and hooks without changing files.” Avoid reinstalling for a stale session.
-- **No fresh hook evidence:** check host hook enablement, event matchers, host PATH and recent relevant errors in `.thinspec/hook-errors.log`. A missing executable can make the hook silently skip. Correct the identified issue, reload and repeat the read-only check. If logs are inconclusive, say so. For clients without hooks explain manual reporting and the lack of automatic enforcement.
-- **MCP tools missing:** check `codex mcp get thinspec` in the target root. If enabled, report only that the CLI sees the config. Retry `overview` in a fresh project conversation. If it fails, quote the relevant error without secrets and check the server command, PATH and working directory. Hook approval does not establish MCP connectivity.
-- **MCP responds but no native UI:** try `open_panel` in the same conversation. Report a missing tool, call error, text-only result or unconfirmed rendering separately. Keep the live viewer available. Do not diagnose Desktop from CLI feature flags alone.
+For Cursor use `thinspec init --no-claude --cursor`. For a client without hooks use `thinspec init --no-claude --agents-md`. Explain manual reporting and the absence of automatic enforcement.
 
-## Show the graph
+## 4. Run verification now
 
-For Codex setup, tours and general requests to open ThinSpec, present **both views** for the same project. Attempt each independently, even when the other succeeds or fails. Honor requests for just one view or for no browser launch.
+Run these checks on first setup and on return. Do not delegate them to the user. Follow explicit read-only, view and browser preferences.
 
-1. **Codex MCP panel** — Reuse the live MCP result or check `overview` against local `thinspec status` now. Only for a matching project, call `open_panel` in the user's conversation. If shown inline, point out **Open in side panel** when available. Distinguish a requested panel from confirmed rendering. A CLI test, text response or browser tab cannot establish native display.
-2. **Live web viewer** — Reuse a viewer only if verified for this target. Otherwise run `thinspec serve --open` from the project root and keep it running. Use `--port` with a free port if 8765 is busy. Omit `--open` for a link-only request. Check the actual loopback URL and compare `/api/state` with local `thinspec state` (project, nodes and tasks). Share a clickable link even when the native panel opened. If serving fails, label `thinspec view` as a snapshot or `thinspec status` as text.
+1. **Project.** Record a baseline of the target's `.thinspec/sessions/*.json` timestamps and `last_kind`. Run `thinspec --root "<target>" check` and `thinspec --root "<target>" status` in separate tool calls. Inspect warnings even on nonzero exit. Distinguish design issues from integration failures. Do not execute project tests or `check --rules` during onboarding.
+2. **Live MCP.** Call ThinSpec `overview` in this conversation. Compare project name, nodes and tasks with the local result. Two identical empty templates alone cannot establish identity. On mismatch stop using that connection. A CLI listing or external SDK probe cannot establish live access.
+3. **Hook delivery.** Compare session data again after separate ordinary read-only calls. Look for advancing `last_ts` and phases attributable to this thread, or use host traces. Ignore stale or unrelated sessions. The next inspection may overwrite `post` with its own `pre`. Report only observed phases. A ledger session alone proves no hook phase. Ordinary reads need not append ledger events.
+4. **Both views.** In Codex call `open_panel` on the verified connection. Mention **Open in side panel** if offered. In Claude Code guide the user to `/thinspec` in the local thread. Distinguish plugin availability, request, text-only response and confirmed rendering. Independently provide the real project's live web viewer even if the native pane works. Reuse a verified viewer or run `thinspec --root "<target>" serve --open` locally, keeping it alive. Omit `--open` for link-only requests. If busy, use a free `--port`. Compare the loopback `/api/state` project, nodes and tasks with `thinspec --root "<target>" state` before sharing a clickable link. If serving fails, offer a labeled snapshot (`thinspec view`) or text (`thinspec status`). Never substitute demo data.
+5. **First real work.** Leave edit counting, trial counting and enforcement pending until each is observed. During authorized work, match new `patch` and `trial` events to the correct session, task, file or command. Flag missing or misattributed events. For enforcement require an actual refusal with no side effect. Never create probe edits, run trials, forge events or force a denial to make setup pass.
 
-If Codex lacks ThinSpec tools after setup, still provide the web viewer. Tell the user to reopen the target project, review trust and hooks when prompted, and ask “Open the ThinSpec MCP panel” in a fresh conversation. If the client returns only text, report that limitation. In Claude Code, use the plugin's `/thinspec` command for the native pane alongside the viewer.
+### When a check fails
 
-## Guide one interaction
+Lead with any missing supervision. Give the observed symptom, evidence, known cause or labeled hypothesis, one specific remedy and a retest. Keep working on independent checks.
 
-For a fresh template, read the project brief or README. Propose one sentence for the core, one design choice with its alternative and one measurable check. Ask only for missing decisions. Let the user review the proposal before writing it. Keep existing designs intact during a tour.
+- Missing MCP tools: check `codex mcp get thinspec` or `claude mcp get thinspec` in the target. Check approval, executable, working directory and the actual error. If only rendering fails, keep the viewer available. Avoid inferring Desktop behavior from CLI flags.
+- No hook events: check approval, enabled handlers, matchers, the host's PATH and recent relevant `.thinspec/hook-errors.log` entries. Missing executables can silently skip hooks. If still unknown, report the gap without reinstalling or repeatedly asking for new chats.
 
-Invite the user to select a real node and inspect a rule or task. If none exists, explain the placeholder and propose the first task without starting it. A trial is a run of the designated check. Reaching the estimate prompts a review. At the default twofold threshold the next covered edit or check can be refused. In the Codex panel, Extend, Step back and Ban prepare drafts for a paused task. The user sends their choice and the agent records it. Step back revises the design and leaves code in place.
+## 5. Hand control back
 
-Summarize the target, live MCP, native display, verified web link, hook delivery and pending checks separately. Explain that the panel lets the user draft decisions in chat and the web viewer follows the graph as work changes. Leave one concrete next action for the user.
+Keep the summary short. Name the project, MCP result, observed hook phases, native view and verified web link. Separate pending checks from failures. During a handoff end with the continuation message. Otherwise guide one action in this project.
+
+For existing work, invite the user to select a node and inspect a rule or task. For an empty core, read the brief first. Ask only what is missing about the goal and success criterion. Propose a core sentence, one design choice with an alternative and a measurable first check. Wait for confirmation before writing the proposal.
+
+Explain budgets when relevant. A trial is a run of the designated check. Reaching the estimate prompts review. At the default twofold threshold, the next covered edit or check can be refused. Extend, Step back and Ban draft decisions for the user. Record a choice only after the user sends it. Step back revises the design and leaves code in place.

@@ -57,12 +57,13 @@ def cmd_init(args) -> int:
         print("  Codex: review this project's ThinSpec hooks even if no prompt appears.")
         print("    Desktop: Settings > Hooks or Review hooks. CLI: /hooks.")
         print("    Approve only trusted entries in .codex/hooks.json. Project trust alone is insufficient.")
-        print("    Open a fresh project conversation and ask:")
-        print('    "$thinspec-setup Open ThinSpec and walk me through this project."')
+        print("    After first approval, start a new chat in this same project. No app restart needed.")
+        print('    "$thinspec-setup Check MCP and hooks, show both views and guide my first design decision."')
         print("    In Codex Desktop, look for the panel or Open in side panel.")
     if not args.no_claude:
-        print("  Claude Code: open this project and review the ThinSpec MCP server when prompted.")
-        print("    Run /thinspec-setup for a tour or /thinspec with the ThinSpec plugin for the pane.")
+        print("  Claude Code: stay in this project's local thread. In Projects, use Work locally if needed.")
+        print("    Review pending ThinSpec server approval in that thread. Check /mcp if available.")
+        print("    Run /thinspec-setup for live checks and /thinspec for the plugin pane.")
     if args.cursor:
         print("  Cursor: reopen this project and review .cursor/hooks.json.")
     if args.agents_md:

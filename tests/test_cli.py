@@ -355,3 +355,39 @@ def test_setup_guidance_tracks_selected_clients(tmp_path, capsys):
     assert not (claude / "thinspec").exists()
     assert (claude / "thinspec-setup/SKILL.md").read_bytes() == (
         tmp_path / ".agents/skills/thinspec-setup/SKILL.md").read_bytes()
+
+
+def test_first_run_and_read_only_recheck_for_each_client(tmp_path, capsys):
+    from thinspec.install import ASSETS
+
+    guide = (ASSETS.parent / "skills/thinspec-setup/SKILL.md").read_bytes()
+    for host, flags, skills, config, hooks in [
+        ("codex", ["--no-claude", "--codex"], ".agents", ".codex/config.toml", ".codex/hooks.json"),
+        ("claude", [], ".claude", ".mcp.json", ".claude/settings.json"),
+    ]:
+        root = tmp_path / (host + " project")
+        root.mkdir()
+        (root / "nested/.git").mkdir(parents=True)
+        args = ["--root", str(root)]
+        assert main(args + ["init"] + flags) == 0
+        output = capsys.readouterr().out
+        assert ("new chat in this same project" in output) == (host == "codex")
+        assert ("Run /thinspec-setup" in output) == (host == "claude")
+        assert (root / skills / "skills/thinspec-setup/SKILL.md").read_bytes() == guide
+        assert "thinspec" in (root / config).read_text()
+        assert {"PreToolUse", "PostToolUse", "SessionStart", "Stop"} <= set(
+            json.loads((root / hooks).read_text())["hooks"])
+        assert not (root / "nested/.thinspec").exists()
+        core = root / "abstraction/core.md"
+        core.write_text(core.read_text().replace("Core abstraction", "Keep this goal"))
+        ledger = root / ".thinspec/ledger.jsonl"
+        before = [f.read_bytes() for f in (core, ledger, root / config, root / hooks)]
+        for _ in range(2):
+            assert main(args + ["check"]) == 0
+            assert main(args + ["status"]) == 0
+            assert "Keep this goal" in capsys.readouterr().out
+            assert main(args + ["state"]) == 0
+            state = json.loads(capsys.readouterr().out)
+            assert state["repo"] == root.name and state["tasks"] == []
+        assert before == [f.read_bytes() for f in (core, ledger, root / config, root / hooks)]
+        assert ledger.read_bytes() == b""
