@@ -6,7 +6,11 @@ Use `--client claude` and stay in this local Code thread. Check the actual worki
 
 - The setup script runs `thinspec init` when needed. Let Claude Code pick up the project hooks in `.claude/settings.json`. Do not ask for Codex-style hook approval or a restart by default.
 - For a pending `.mcp.json` prompt, stop with “To see your design in Claude, review the ThinSpec connection for **<project>**. If you trust it, approve it and reply **Done** here.” Respect refusal. After approval or `/thinspec-setup resume`, skip installation and recheck here.
-- Require ThinSpec `overview` from this thread for the correct project. If unavailable, check the local server prompt or `/mcp` where supported. For a listed, approved but disconnected server, try `/mcp reconnect thinspec` if available. A separate CLI probe cannot prove this thread is connected.
+- Require ThinSpec `overview` for this project in this thread. A separate CLI probe cannot confirm that connection. If the tool is missing despite valid project settings, follow the matching path once.
+  - **Claude Desktop (Code tab)** — Even if `thinspec` is absent from the list, offer this step before suggesting a new thread. Use the user's language and wait for their reply.
+    > Send `/mcp` by itself in this chat. Click **Reload servers** if shown. If prompted, approve `thinspec` only if you trust it. If it’s still disconnected, select `thinspec` → **Reconnect**. Click **Done** and reply here so I can check the connection.
+  - **Terminal only** — For a listed, approved but disconnected server, try `/mcp reconnect thinspec` where supported.
+- After reload or reconnect, retry `overview` here without reinstalling. Recheck the web viewer after live checks, since reloading can stop it.
 - Verify fresh pre and post events for this session. For the observer, run the same script with `--watch` in a background Bash call. Once watching, run `pwd` in a separate foreground Bash call here and collect the observer result. Never use a subagent for this probe. If missing, check `/hooks` where available, disabled hooks and the host PATH. A missing SessionStart alone is expected after mid-session installation.
 
 Only for a persistent loading problem after these checks, ask once for a new local Code thread in the same folder with `/thinspec-setup resume`. If still blocked, explain the specific issue and stop. Never loop or start teaching while tracking or MCP is unverified.
