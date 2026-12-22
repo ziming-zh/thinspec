@@ -10,4 +10,4 @@ On return, refresh settings and MCP once only if this host exposes a supported c
 
 If activation still fails, show both options in the [one-time recovery message](troubleshooting.md). On `$thinspec-setup resume`, skip installation, verify in this chat and continue the walkthrough on success. If still blocked, explain the remaining issue without another handoff.
 
-On verified MCP call `open_panel`. If offered, mention **Open in side panel**. A text response cannot confirm rendering. If necessary ask only “Can you see your design tree in the side panel?” On confirmation continue straight to the walkthrough. If unavailable, offer the verified browser view and wait for explicit acceptance. This never waives tracking checks.
+After live hooks and MCP pass, call `open_panel` and verify the web viewer for this project. Never claim a panel rendered from a text response. If the panel is unavailable or visibility is unknown, use the verified viewer link immediately. Do not ask for panel confirmation. For setup or resume, read [the walkthrough](walkthrough.md) now and teach from the actual tree in this reply. End with its design question.

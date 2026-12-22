@@ -9,7 +9,7 @@ A new user pastes the existing README request into their project chat. They lear
 1. **Welcome.** Name the target and explain the benefit in one sentence. “I’ll set up ThinSpec in `<project>` so you can review the design and follow my work in the project view.”
 2. **Install quietly.** Ask about scope only if the target is ambiguous. Keep the agent in the current project and chat whenever possible.
 3. **Ask only for a needed action.** Explain the benefit, where to click and how to continue. “To track edits and test runs in this project, review ThinSpec in **Settings → Hooks**. Approve only the hooks you trust, then reply **Done** here.”
-4. **Verify and show the project.** Recheck in the same chat. Provide a verified viewer link. Ask about native display only if the host cannot confirm it. Keep the user’s goal across any handoff.
+4. **Verify and show the project.** Recheck in the same chat. Provide a verified viewer link. In Codex, use the verified link immediately when panel visibility is unknown. Keep the user’s goal across any handoff.
 5. **Teach through one example.** After all applicable checks pass, show the fixed English introduction once. Use a real node if one exists. For an empty project, show a clearly labeled, unsaved example and ask one question about the user's goal. If the goal is known, ask about success instead. Wait for confirmation before writing a design.
 
 No tasks, implementation, synthetic events or trial consumption during setup. Keep project-level hooks, existing budgets, ledger semantics and approval boundaries. No new public `doctor` command. Keep the README prompt unchanged.
@@ -59,7 +59,7 @@ Select the client actually running tools. Handle user approvals and live tool ca
 - [ ] Use `thinspec init --no-claude --codex`. Inspect project MCP, all four project hook registrations and both installed skills. Detect duplicate registrations without modifying user-level settings.
 - [ ] Ask for review only when needed via Desktop Settings → Hooks or CLI `/hooks`. Never approve for the user. On “Done”, stay in the same thread. Use supported host refresh only when exposed. Do not promise automatic reload.
 - [ ] Require fresh PreToolUse and PostToolUse evidence in this thread plus a real `overview` matching the intended project. Two identical templates alone do not establish identity. Request `open_panel` and provide the verified live web viewer.
-- [ ] When only rendering is uncertain, ask whether the panel appeared. Offer web-only mode on explicit acceptance if unavailable. This never waives tracking checks.
+- [ ] For both initial setup and resume, verify that the same reply links the project, teaches from the actual Core and ends with one design question. Unconfirmed rendering alone must never interrupt the tour.
 - [ ] If activation still fails after approval and a live check, show both options together once. Start a new chat in the same project folder or fully quit Codex and return to the original chat. Both paths use `$thinspec-setup resume`. Recheck without reinstalling, repeating approval or requesting another handoff.
 
 **Release test:** Start in a standalone empty folder with no ThinSpec ancestor. Repeat with an existing installation and with a nested folder. The earlier test6 run had a configured parent and cannot establish clean first-run behavior. Record same-chat success separately from fallback success.
@@ -81,7 +81,7 @@ Select the client actually running tools. Handle user approvals and live tool ca
 
 ## First-use example to evaluate
 
-Keep the English walkthrough fixed. Compare the current glossary with this example in a separate copy review before changing it. Never create demo nodes in a user's project.
+Use the fixed English walkthrough in the skill. The example below illustrates the same teaching pattern. Never create demo nodes in a user's project.
 
 > **[Open your project](<verified-url>)** and select **Core**. This is where you decide what the project must achieve.
 >

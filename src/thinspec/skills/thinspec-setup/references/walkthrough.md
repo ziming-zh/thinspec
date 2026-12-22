@@ -1,34 +1,20 @@
-# Fixed first-use walkthrough
+# First design conversation
 
-Show this walkthrough once after setup passes or when the user requests a tour. Use the English wording below verbatim, including the closing line. Render the Markdown without code fences, substitute the verified viewer URL and append exactly one closing line.
+Use the fixed English copy below once, including on resume. Substitute the verified project name, viewer URL and actual root title from the tree. Render the introduction, one matching example and one question together. Skip technical status updates.
 
-```markdown
-### ✅ ThinSpec is ready
+> **[Open <project>](<verified-url>)** and select **<root-title>**. This is the **Core** of your Abstraction Tree. It describes what the project should achieve. You make the design decisions and I’ll organize them into a plan you can review before I write code.
 
-You decide what to build and which rules must hold. I’ll organize those decisions into a design tree, implement the plan you approve and report progress.
+For a placeholder Core with no known goal, use this unsaved example. Never create sample nodes.
 
-**[Open your project](<verified-url>)** and select **Core** at the root of the Abstraction Tree.
+> **Example only** — For a spending tracker, the Core could be “Know what I spent this month.” A **Design** choice is to enter expenses by hand. The entry form is a **Component**. One rule must always hold (**Invariant**) — the total equals the sum of the entries. Our first **Task** could check that $3 plus $5 shows $8.
 
-| Term | What it means |
-|---|---|
-| Core | The main goal of your project |
-| Design | A key decision about how to reach that goal |
-| Component | A part of the system that puts a design into practice |
-| Invariant | A rule that must always hold |
-| Task | A specific piece of work for me to complete |
+If the goal is known, use it for a proposed example instead. For an existing tree, replace the example with one actual branch, using real titles and one recorded rule or check if available. Label any proposed addition as a suggestion. Never imply hypothetical work is complete.
 
-**Your role**
+Choose exactly one closing line.
 
-1. Review the design tree with me and confirm the decisions.
-2. Agree on how to check each task and how many trials to budget. Each run of the agreed check counts as one trial.
-3. Track progress in the panel. When a task needs your decision, you can extend the budget, step back to rethink the design or rule out an approach.
-```
-
-Choose the closing line from the project state and the user's brief. Replace placeholders with actual project details.
-
-- Empty core, goal unknown: “What would you like to build? A sentence or two is enough. I’ll draft the tree and wait for your approval before saving it.”
-- Empty core, goal known: “You want to <goal>. How will you know it works?” If success is already defined, use “I can draft the tree using your goal and acceptance criteria. Would you like to see it?”
-- Existing design: “Select **<actual node title>** to read the design. Would you like to discuss the decision or see how to verify it?”
+- Unknown goal and placeholder Core — “What would you like to build? One sentence is enough. I’ll draft your first design for review before saving anything.”
+- Known goal — “What result would show that <goal> works?” If success is known, propose a concrete design choice and ask “Would you prefer <option A> or <option B>?”
+- Existing design — “Which part of **<actual node title>** would you like to improve first?”
 
 For manual mode, state that the user must report work manually and enforcement is unavailable. After the reply, propose a core sentence, one design choice with an alternative and a measurable first check. Wait for confirmation before writing. For existing work, follow the user's selected node instead.
 

@@ -12,7 +12,7 @@ Help the user make their first design decision. Use their language except for th
 - For explanations, answer without side effects. For a view only, check identity and open that view. For a recheck, tour or return after approval, skip installation.
 - Use the initially opened folder unless the user named another. Confirm the host runs there. Never switch to a nested repository just because it has Git. Keep the ThinSpec source separate.
 - Read only the active client's guide: [Codex](references/codex.md), [Claude Code](references/claude.md) or [Cursor](references/cursor.md). Select the client running tools, not every client installed.
-- Before writing, name the target. “I’ll set up ThinSpec in <project> so you can review the design and follow my progress.” Never create tasks, edit project code or consume trials during setup.
+- Start a fresh install with “ThinSpec turns your project goals into a design tree you can review before I write code. I’ll set it up in <project>.” Never create tasks, edit project code or consume trials during setup.
 
 ## 2. Run the local checks
 
@@ -30,9 +30,9 @@ python3 "$SKILL/scripts/setup.py" --root "$ROOT" --client "$CLIENT" --init
 
 - Local success cannot prove live delivery. Require fresh pre and post events for this thread. Prefer host traces. Otherwise run the script with `--watch` instead of `--init` in a concurrent tool session. Use the actual host session ID via `--session <id>` or Codex's CODEX_THREAD_ID. Wait for “watching”, run `pwd` as a separate host tool call, then collect the result. Never invent an ID, run the hook directly or use a stale session.
 - For Codex and Claude call ThinSpec `overview` here. Match the project, nodes and tasks to local status. Two empty templates alone cannot establish identity. Stop using a mismatched connection.
-- Follow the client guide for native display. Also offer the real live web viewer. Reuse a verified viewer or keep `thinspec --root "$ROOT" serve --open` running. Respect browser preferences. Match loopback `/api/state` against local `thinspec --root "$ROOT" state` before linking.
+- Only after live checks pass, follow the client guide for native display. Also offer the real live web viewer. Reuse a verified viewer or keep `thinspec --root "$ROOT" serve --open` running. Respect browser preferences. Match loopback `/api/state` against local `thinspec --root "$ROOT" state` before linking.
 - If blocked, consult [recovery](references/troubleshooting.md) only for the failed step. Give one action and stop. Keep counting and enforcement unverified until observed in authorized real work.
 
 ## 4. Start using the project
 
-Once local checks, approval, live delivery and applicable views pass, immediately give the [fixed English walkthrough](references/walkthrough.md), including after panel confirmation. Ask one useful question about this project. Wait for confirmation before saving a design. For diagnostics only, report the result and stop.
+For setup and resume, once local checks, approval, live tracking, applicable MCP and the project view are verified, read and deliver the [fixed English walkthrough](references/walkthrough.md) **in this same reply**. Use the verified web view if Codex panel visibility is unknown. Never end with a setup report, port details or a question about the UI. For diagnostics only, report the result and stop.
