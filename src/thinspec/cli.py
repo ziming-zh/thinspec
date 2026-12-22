@@ -53,13 +53,6 @@ def cmd_init(args) -> int:
     for line in done:
         print("  %s" % (line if line.startswith("removed ") else "wrote %s" % line))
     print("\nNext steps in %s" % root.resolve())
-    if args.codex:
-        print("  Codex: review this project's ThinSpec hooks even if no prompt appears.")
-        print("    Desktop: Settings > Hooks or Review hooks. CLI: /hooks.")
-        print("    Approve only trusted entries in .codex/hooks.json. Project trust alone is insufficient.")
-        print("    After first approval, start a new chat in this same project. No app restart needed.")
-        print('    "$thinspec-setup Check MCP and hooks, show both views and guide my first design decision."')
-        print("    In Codex Desktop, look for the panel or Open in side panel.")
     if not args.no_claude:
         print("  Claude Code: stay in this project's local thread. In Projects, use Work locally if needed.")
         print("    Review pending ThinSpec server approval in that thread. Check /mcp if available.")
@@ -68,10 +61,12 @@ def cmd_init(args) -> int:
         print("  Cursor: reopen this project and review .cursor/hooks.json.")
     if args.agents_md:
         print("  Ask your agent to read AGENTS.md. Without hooks, report work manually.")
-    print("  Run thinspec status to check the graph or thinspec serve --open for a live browser view.")
-    print("  Review the core goal and a rule before starting your first task.")
-    if args.codex or not args.no_claude or args.cursor:
-        print("  Verify automatic counting after your first task edit with thinspec show <task-id>.")
+    if args.codex:
+        print("  Codex: open Settings > Hooks (CLI: /hooks). Approve only ThinSpec hooks you trust.")
+        print("  After first approval, start a new chat in this same project and paste:")
+        print("  $thinspec-setup Resume setup. Check MCP and hooks, then show both views.")
+    elif args.no_claude:
+        print("  Check the graph with thinspec status or thinspec serve --open.")
     return 0
 
 

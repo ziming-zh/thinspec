@@ -333,6 +333,11 @@ def test_codex_only_onboarding_keeps_the_project_and_existing_setup_guide(tmp_pa
     assert not (tmp_path / ".claude").exists() and not (tmp_path / ".mcp.json").exists()
     guide = tmp_path / ".agents/skills/thinspec-setup/SKILL.md"
     assert guide.read_text().startswith("---\nname: thinspec-setup\n")
+    # The last line is the entire handoff. No design prompt follows it.
+    handoff = output.strip().splitlines()[-1].strip()
+    assert handoff.startswith("$thinspec-setup ") and "hooks" in handoff
+    assert "design" not in handoff and handoff in guide.read_text()
+    assert output.index("Settings > Hooks") < output.index("new chat") < output.index(handoff)
     guide.write_text("Local walkthrough")
     ledger = tmp_path / ".thinspec/ledger.jsonl"
     assert ledger.read_text() == ""

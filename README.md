@@ -13,7 +13,8 @@ Open your project and paste this into your coding agent's chat.
 ```text
 Install ThinSpec from the feat/first-run-onboarding branch of
 https://github.com/ziming-zh/thinspec and set it up for this project.
-I'm new to ThinSpec. Walk me through how to use it before we start coding.
+Check setup first. If I need to do anything, stop there and tell me how.
+Once setup passes, help me get started without writing code.
 ```
 
 ### Set up from a terminal
@@ -36,7 +37,7 @@ In the **target project root**, run the command for your client.
 **Codex** — After installation, open **Settings → Hooks** in Desktop or `/hooks` in the CLI, even if no prompt appears. Review this project's `.codex/hooks.json` entries and enable only those you trust. After first approval, start a new chat in the **same project** and paste the following message.
 
 ```text
-$thinspec-setup Check MCP and hooks, show both views and guide my first design decision. No coding yet.
+$thinspec-setup Resume setup. Check MCP and hooks, then show both views.
 ```
 
 **Claude Code** — Stay in the current local thread. In Claude Projects, choose **Work locally** for the target folder if needed. Review any pending MCP approval inside the execution thread. Run `/thinspec-setup` for live checks and the web viewer. The separate [Claude plugin](#install) provides the `/thinspec` pane.
