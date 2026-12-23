@@ -313,7 +313,7 @@ def _exit_failed(response) -> bool:
 
 
 def _check_commands(cmd: str) -> str:
-    """Ignore check declarations and printed examples, keeping adjacent shell commands."""
+    """Skip declarations, CLI-recorded runs and examples. Keep adjacent commands."""
     if not re.search(r"\b(thinspec|echo|printf)\b", cmd):
         return cmd
     # Skip quoted arguments as a unit: --check-cmd 'cd src && pytest' is one argument.
@@ -325,8 +325,10 @@ def _check_commands(cmd: str) -> str:
         part = cmd[start:token.start()]
         start = token.end()
         declaration = re.search(r"\bthinspec\s+(?:--root(?:=|\s+).+?\s+)?task\s+(?:start|add)\b", part)
+        # Repo.run_check already records the inner check, including its exit status.
+        cli_run = re.search(r"""\bthinspec['"]?\s+(?:--root(?:=|\s+).+?\s+)?run\s+T[0-9]+\b""", part)
         printed = re.match(r"\s*(?:\S*sh\s+-\w*c\s+)?(?:echo|printf)\b", part)
-        if not (declaration or printed):
+        if not (declaration or cli_run or printed):
             parts.append(part)
         parts.append(token.group())  # Preserve separators for exact checks.
     return "".join(parts)
@@ -359,10 +361,7 @@ def _thinspec_tool(tool: str) -> Optional[str]:
 
 def _budget_stop(repo: Repo, task: Task, pending: float) -> Optional[str]:
     """The refusal for a task that is paused, or far enough past its estimate to be paused now."""
-    if task.status == "blocked":
-        return _stop_text(repo, task, pending)
-    if task.past(float(repo.cfg["alarm_ratio"]), pending):
-        repo.raise_alarm(task.id, pending)
+    if repo.pause_if_over_budget(task, pending):
         return _stop_text(repo, task, pending)
     return None
 

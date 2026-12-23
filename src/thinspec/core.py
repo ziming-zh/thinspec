@@ -460,6 +460,15 @@ class Repo:
             task = self.task(task_id)
         return task
 
+    def pause_if_over_budget(self, task: Task, pending: float = 0.0) -> bool:
+        """Check before the next action, leaving the last allowed run free to finish."""
+        if task.status == "blocked":
+            return True
+        if not task.past(float(self.cfg["alarm_ratio"]), pending):
+            return False
+        self.raise_alarm(task.id, pending)
+        return True
+
     def raise_alarm(self, task_id: str, extra_seconds: float = 0.0) -> bool:
         """Pause an active task that went far past its estimate, for a person to decide.
 
@@ -647,6 +656,8 @@ class Repo:
         if not kept and not (task.check_cmd and norm_cmd(task.check_cmd) in norm_cmd(cmd)):
             raise ThinSpecError("`%s` is neither the check of %s nor a required check under '%s'."
                                 % (norm_cmd(cmd), task_id, task.parent))
+        if self.pause_if_over_budget(task):
+            raise ThinSpecError("Task %s is paused at the budget threshold. Ask the user how to proceed." % task_id)
         proc = subprocess.run(cmd, shell=True, cwd=str(self.root), capture_output=True, text=True, timeout=timeout)
         passed = proc.returncode == 0
         if kept:
