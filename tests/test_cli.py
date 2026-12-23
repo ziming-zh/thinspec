@@ -120,6 +120,24 @@ def test_init_keeps_an_existing_abstraction_and_config(tmp_path):
     assert not (tmp_path / ".claude").exists()
 
 
+def test_run_pauses_before_launch_and_resumes_after_extension(repo):
+    cmd = "echo run >> attempts && exit 7"
+    tid = repo.start_task(parent="instrument", title="check", check="passes", check_cmd=cmd,
+                          budget={"trials": 1}).id
+    for _ in range(2):
+        assert run(repo, "run", tid, "--", cmd) == 7
+    assert repo.task(tid).status == "active"
+    for _ in range(2):
+        assert run(repo, "run", tid, "--", cmd) == 1
+    task = repo.task(tid)
+    assert (task.status, task.trials, task.failed) == ("blocked", 2, 2)
+    assert (repo.root / "attempts").read_text().splitlines() == ["run", "run"]
+    assert sum(e["ev"] == "alarm" for e in repo.ledger.events()) == 1
+    repo.decide(tid, "extend", extend={"trials": 1})
+    assert run(repo, "run", tid, "--", cmd) == 7
+    assert repo.task(tid).trials == 3
+
+
 def test_a_task_from_the_command_line(repo, capsys):
     assert run(repo, "task", "add", "--parent", "instrument", "--title", "Planned", "--check", "c",
                "--trials", "2") == 0

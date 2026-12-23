@@ -702,3 +702,13 @@ def test_cursor_hooks_count_edits_trials_and_deny_state_edits(repo):
     assert all(len(v) == 1 for v in cfg["hooks"].values())
 
 
+
+def test_cli_records_the_run_and_the_hook_only_counts_separate_checks(repo):
+    start_via_mcp(repo, dict(START, check_cmd="python3  -V"))
+    for prefix in ("thinspec", "LANG=C thinspec", "python3 -m thinspec", "'/some dir/thinspec' --root ."):
+        cmd = prefix + " run T1 -- python3 -V"
+        bash(repo, cmd, event="PostToolUse")
+    assert repo.task("T1").trials == 0
+    bash(repo, "cd . && python3 -V", event="PostToolUse")
+    bash(repo, "thinspec run T1 -- python3 -V && python3 -V", event="PostToolUse")
+    assert repo.task("T1").trials == 2
