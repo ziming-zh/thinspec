@@ -629,9 +629,12 @@ class Repo:
     def kept_check_matching(self, task: Task, cmd: str, state: Optional[State] = None) -> Optional[str]:
         """The kept check a shell command runs, if it runs one."""
         ran = norm_cmd(cmd)
+        own = norm_cmd(task.check_cmd)
         for k in self.kept_checks(task, state):
             matches = k["cmd"] == (cmd or "").strip() if self._is_strict_check(k) else k["cmd"] in ran
             if matches:
+                if not self._is_strict_check(k) and ran == own:
+                    continue
                 return k["cmd"]
         return None
 
