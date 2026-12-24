@@ -531,6 +531,22 @@ def test_a_turn_of_work_under_a_task_puts_its_node_up_to_be_verified_and_the_age
     assert context(bash(repo, "ls", event="PostToolUse")) is None    # verified before the next turn: not said
 
 
+def test_filtered_check_does_not_satisfy_earlier_full_suite(repo):
+    suite = "python3 -B -m unittest discover -s tests"
+    filtered = suite + " -p test_pipeline.py"
+    old = repo.start_task(parent="instrument", title="suite", check="all", check_cmd=suite,
+                          budget={"trials": 2})
+    repo.done_task(old.id, "passed")
+    start_via_mcp(repo, dict(START, check_cmd=filtered))
+    bash(repo, filtered, event="PostToolUse")
+    task = repo.task("T2")
+    assert task.trials == 1 and not task.check_runs
+    assert [check["cmd"] for check in repo.owed_checks(task)] == [suite]
+    bash(repo, suite, event="PostToolUse")
+    task = repo.task("T2")
+    assert task.trials == 1 and not repo.owed_checks(task)
+
+
 def test_a_run_of_an_earlier_check_is_recorded_as_a_check_run_not_a_trial(repo):
     old = repo.start_task(parent="instrument", title="v1", check="c", check_cmd="pytest tests/test_v1.py",
                           budget={"trials": 2}).id
